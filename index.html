@@ -814,7 +814,7 @@ body:has(#menu.shopOn:not([hidden])) #hud { visibility: hidden; }     /* Styles 
       <p class="newhere" id="newHere" hidden>New here? Check <b>How to Play</b>.</p>
       <p class="qualnote" id="qualNote" hidden></p>
     </div>
-    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.7.14 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
+    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.7.15 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
     <div class="homeR">
       <button id="bPlay" class="primary big" data-go="scrPlay">Play</button>
       <button class="ghost big2 shopbtn" id="bShop" data-go="scrShop">Shop<i id="shopDot"></i></button>
@@ -1185,9 +1185,13 @@ const MANHUNT_YELLOW = { smart: 1, spawn: 1, margin: 1.4, frac: 0.85, interval: 
   sleep: { spawn: 1.2, margin: 1.15, frac: 0.85, interval: [1, 1.8] } };      // asleep (G.hunt), it grabs the neutral bases in its zone only, with Truce's grab numbers (50.5.10: builds at 1.2 asleep, so an early wake is no gift)
 const NEST_AI = { smart: 1, spawn: 1, margin: 1.4, frac: 0.8, interval: [2, 3.5], firstThink: 20 };      // 50.7.1: T3_M1's rival
 const ECHO_RED = { smart: 1, spawn: 1, margin: 1.3, frac: 0.8, interval: [1.5, 2.4], defOnly: true };      // 50.7.4: T3_M2's rival: defOnly (its attacks are your copies); interval paces its defence step
+const THIN_AI = { ice: { pre: 0.85, keep: 0.7, cracked: 0.6 }, refuge: { bonus: 3, secs: 20 } };      // 50.7.15: T3_M3 (Thin Ice): every rival's ice terms (iceThink, aiThink): ships surplus off its floes past pre x the limit (down to keep), never lands a floe over its limit or at one that is cracking (unless for a knockout), a cracked floe worth less; refuge: when its home floe cracks, the nearest solid base is its top target for secs
+const THIN_RED = { smart: 1, spawn: 1, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6 };      // the neighbour (AC's spec)
+const THIN_YELLOW = { smart: 1, spawn: 1, margin: 1.5, frac: 0.75, interval: [2, 3.5], firstThink: 8 };      // the squeezed one
+const THIN_GREEN = { smart: 1, spawn: 1.15, margin: 1.6, frac: 0.8, interval: [2.5, 4], firstThink: 8 };      // the far one
 const KEYS_RED = { smart: 1, spawn: 1, margin: 1.4, frac: 0.8, interval: [2, 3.5], firstThink: 8, gate: { lever: 1.0, behind: 0.25, toward: 0.6, def: 0.8 } };      // 50.7.10: T3_M2's rival (the level that replaced Follow the Leader): M7's rival with an early first think; gate: its lever terms (aiThink)
 const LOADED_AI = { smart: 1, spawn: 0.3, margin: 2.6, interval: [6, 9] };         // T1_M3's rival (50.0.9, Bases Loaded): punishes an empty base next to it (smart 1), slow to build and patient, so sending everything down one road costs bases but a newcomer can still win
-const BACK_BLUE = D => Object.assign({}, DIFF.normal, D.truce ? { truce: D.truce } : {});      // 50.6.1: blue's AI in a level's backdrop (behind its brief): Normal, plus the level's truce grab numbers; never the rival's own dials
+const BACK_BLUE = D => Object.assign({}, DIFF.normal, D.truce ? { truce: D.truce } : {}, D.ice ? { ice: D.ice, refuge: D.refuge } : {});      // 50.7.15: and Thin Ice's ice terms      // 50.6.1: blue's AI in a level's backdrop (behind its brief): Normal, plus the level's truce grab numbers; never the rival's own dials
 const SCENARIOS = [
   { id: 'alone', tier: 1, name: 'Land Rush', desc: 'Look at alllll thooose bases.',      // 50.0.14: Tier 1 text from Henry and WC (spelling deliberate)
     size: 'small', teams: 2, shape: 'continent', map: 'alone', face: 'wide', diff: 'easy', seed: 9001, fair: true, mods: {}, specials: true, aiTune: ALONE_AI, rule: "Take a base and it'll make troops for you. Take another, and you can see where this is going. Godspeed.",
@@ -1233,9 +1237,16 @@ const SCENARIOS = [
   { id: 'keys2', tier: 3, name: "Crossed Keys", desc: "Every bridge has a key, and {R} starts with two.",      // 50.7.13: Tier 3's second level, rebuilt round its bridges (WC's words)
     size: 'small', teams: 2, active: [0, 1], shape: 'islands', map: 'keys2', face: 'wide', diff: 'easy', seed: 9213, fair: true, mods: {}, specials: true,
     aiTune: {}, teamTune: { 1: KEYS_RED }, gates: { relock: 0 },      // the gate rule's dials (relock s)
-    rule: "Three bridges are the only way across the river. Whoever holds a bridge's key can cross it, and nobody else can.",      // WC's DRAFT until the level wraps
+    rule: "Three bridges are the only way across the river. Whoever holds a bridge's key can cross it, and nobody else can.",      // final (WC, Dec 24: the draft word for word, at the wrap)
     objective: { type: 'conquest', text: 'Take every base' },
     stars: [{ k: "time", v: 300, t: "Take every base in under 5:00" }, { k: "openhome", base: 9, doors: [[17, 15], [16, 13]], t: "Take {R}'s home while {R} can still cross a bridge" }, { k: "noloss", t: "Win without losing a base" }] },      // 50.7.13: A from the sims (median win x1.25); 50.7.14: B no longer a clock (Henry: one clock star a level): Red's home taken while a door is open to Red
+  // 50.7.15: Tier 3's final level, Thin Ice (AC's spec; Henry picked the concept Dec 24). Text: DC's placeholders until WC's draft (rule DRAFT until the level wraps).
+  { id: 'thin', tier: 3, name: "Thin Ice", desc: "The lake won't hold everyone.",
+    size: 'small', teams: 4, active: [0, 1, 2, 3], shape: 'islands', map: 'thin', face: 'wide', diff: 'easy', seed: 9301, fair: true, mods: {}, specials: true, forcePair: 'rime',
+    aiTune: THIN_AI, teamTune: { 1: THIN_RED, 2: THIN_GREEN, 3: THIN_YELLOW }, ice: { crack: 5, hold: 2 / 3, thaw: { from: 120, every: 10, part: 30 } },      // the ice rule's dials (iceNew)
+    rule: "The lake is thin ice. Put too many troops on a floe and it cracks, and if it's still too heavy when the cracks spread, it sinks with everything on it. The lake thaws as the match goes on.",      // DC's placeholder (WC's draft to come)
+    objective: { type: 'last', text: 'Be the last one standing' },
+    stars: [{ k: "time", v: 360, t: "Be the last one standing in under 6:00" }, { k: "icelost", v: 10, t: "Lose fewer than 10 troops to the ice" }, { k: "kos", v: 2, t: "Knock out two rivals yourself" }] },      // A from the sims (reader's median win x1.25)
   // 50.6.0: the old Tier 3 and Tier 4 levels (Forge wars, Last stand; Blackout, Double crown, Fortress ring, Aftershock) retired here (Henry, Nov 5): written into the challenge toolbox's section 7; their engine parts stay. Tiers 3 and 4 are rebuilt from scratch in 50.7 and 50.8.
 ];
 // ---- Practice lessons (How to play). 50.4.2: one lesson, the guided match, rebuilt (spec GUIDED_MATCH_SPEC_50.4.md, text GUIDED_MATCH_TEXT_FINAL.md).
@@ -1282,7 +1293,7 @@ function scenarioOpts(id) {
   const c = SCENARIOS.find(x => x.id === id); if (!c) return {};
   return { scenarioId: c.id, map: c.map, size: c.size, teams: c.teams, shape: c.shape, diff: c.diff, seed: c.seed, mods: c.mods, specials: c.specials,
     specialKinds: c.specialKinds, surround: c.surround, playerTroops: c.playerTroops, fair: c.fair, persona: c.persona, objective: c.objective, stars: c.stars,
-    aiTune: c.aiTune, hpMul: c.hpMul, fogScale: c.fogScale, quake: c.quake, crowns: c.crowns, kothTarget: c.kothTarget, kothRival: c.kothRival, oneArmy: c.oneArmy, truce: c.truce, active: c.active, teamTune: c.teamTune, pact: c.pact, hunt: c.hunt, nest: c.nest, echo: c.echo, gates: c.gates };
+    aiTune: c.aiTune, hpMul: c.hpMul, fogScale: c.fogScale, quake: c.quake, crowns: c.crowns, kothTarget: c.kothTarget, kothRival: c.kothRival, oneArmy: c.oneArmy, truce: c.truce, active: c.active, teamTune: c.teamTune, pact: c.pact, hunt: c.hunt, nest: c.nest, echo: c.echo, gates: c.gates, ice: c.ice };
 }
 function starMet(g) {
   const P = G.teams[PLAYER];
@@ -1298,6 +1309,8 @@ function starMet(g) {
     case 'takeby': return !!G.ownAt && (g.bases || [g.base]).every(b => G.ownAt[b] != null && G.ownAt[b] <= g.v);      // 50.7.1: you owned base g.base at some moment by g.v s (50.7.13: or each of g.bases)
     case 'netlost': return !!G.nest && G.nest.netLost < g.v;      // 50.7.1: fewer than g.v of your troops killed by neutral help
     case 'bases': return P.bases >= g.v;
+    case 'icelost': return !!G.ice && G.ice.lost[PLAYER] < g.v;      // 50.7.15: fewer than g.v of your troops lost to the ice
+    case 'kos': return !!G.ice && G.ice.kos.filter(e => e[2] === PLAYER).length >= g.v;      // 50.7.15: at least g.v colours knocked out by you (not by the ice)
     case 'ko': return G.teams.some(T => T.i !== PLAYER && T.active && !T.alive);
     case 'truceko': return !!G.truce && G.truce.end != null && G.log.some(e => e.k === 'out' && e.b !== PLAYER && e.a === PLAYER && e.t <= G.truce.end + g.v);   // 50.5.5: you took a rival's last base within v s of the truce ending
     case 'hillcap': return G.teams.every(T => T.i === PLAYER || !T.active || T.hill < g.v);   // 50.0.7: no rival banked this much crown time
@@ -1397,6 +1410,14 @@ STATIC_MAPS.keys2 = { id: "keys2", w: 1500, h: 1000, size: 'small',      // 50.7
   starts: [0,9], owned: {"16":1,"17":1}, specials: {},      // Red starts on keys I and III, on its own bank; key II is on yours
   garrison: {"0":10,"1":8,"2":8,"3":10,"4":8,"5":10,"6":8,"7":8,"8":8,"9":10,"10":8,"11":8,"12":10,"13":8,"14":10,"15":8,"16":12,"17":12,"18":8,"19":12} };
 STATIC_MAPS.keys2.deco = { kind: 'islands', groups: [0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0], hulls: [[[64.0,476.0],[68.0,448.0],[74.0,419.0],[82.0,390.0],[92.0,362.0],[104.0,334.0],[118.0,307.0],[134.0,281.0],[153.0,257.0],[173.0,233.0],[196.0,210.0],[220.0,187.0],[246.0,164.0],[274.0,142.0],[301.0,121.0],[327.0,103.0],[353.0,86.0],[377.0,72.0],[402.0,61.0],[428.0,53.0],[454.0,49.0],[480.0,49.0],[507.0,51.0],[533.0,57.0],[560.0,66.0],[586.0,78.0],[611.0,92.0],[634.0,106.0],[656.0,123.0],[676.0,141.0],[693.0,160.0],[707.0,179.0],[718.0,199.0],[726.0,219.0],[731.0,240.0],[734.0,262.0],[734.0,284.0],[732.0,306.0],[728.0,328.0],[724.0,349.0],[719.0,370.0],[713.0,390.0],[709.0,411.0],[707.0,434.0],[707.0,458.0],[709.0,482.0],[709.0,508.0],[708.0,532.0],[704.0,558.0],[700.0,582.0],[694.0,606.0],[689.0,629.0],[683.0,650.0],[677.0,670.0],[672.0,691.0],[669.0,712.0],[666.0,734.0],[666.0,756.0],[663.0,778.0],[659.0,800.0],[654.0,821.0],[646.0,841.0],[636.0,861.0],[624.0,879.0],[608.0,896.0],[588.0,912.0],[569.0,926.0],[548.0,940.0],[526.0,951.0],[504.0,961.0],[481.0,968.0],[457.0,973.0],[433.0,974.0],[409.0,974.0],[386.0,970.0],[365.0,964.0],[345.0,956.0],[327.0,946.0],[310.0,940.0],[295.0,938.0],[281.0,941.0],[269.0,949.0],[255.0,956.0],[239.0,963.0],[222.0,970.0],[204.0,976.0],[186.0,979.0],[170.0,978.0],[154.0,973.0],[140.0,965.0],[130.0,954.0],[125.0,941.0],[124.0,925.0],[128.0,907.0],[133.0,889.0],[138.0,872.0],[144.0,854.0],[150.0,838.0],[152.0,820.0],[149.0,803.0],[141.0,785.0],[129.0,767.0],[117.0,747.0],[106.0,726.0],[95.0,702.0],[85.0,678.0],[77.0,651.0],[70.0,624.0],[66.0,595.0],[62.0,565.0],[61.0,535.0],[62.0,506.0]],[[1437.0,516.0],[1433.0,546.0],[1428.0,576.0],[1421.0,605.0],[1412.0,632.0],[1400.0,660.0],[1388.0,686.0],[1373.0,710.0],[1356.0,734.0],[1338.0,758.0],[1318.0,780.0],[1296.0,803.0],[1273.0,825.0],[1249.0,847.0],[1225.0,868.0],[1201.0,886.0],[1178.0,904.0],[1154.0,920.0],[1131.0,933.0],[1106.0,943.0],[1080.0,949.0],[1054.0,953.0],[1027.0,953.0],[999.0,949.0],[971.0,942.0],[943.0,930.0],[916.0,918.0],[891.0,904.0],[867.0,888.0],[845.0,872.0],[826.0,854.0],[808.0,836.0],[794.0,818.0],[782.0,798.0],[773.0,779.0],[768.0,758.0],[766.0,736.0],[768.0,714.0],[771.0,692.0],[775.0,671.0],[781.0,650.0],[789.0,630.0],[796.0,610.0],[802.0,590.0],[807.0,570.0],[811.0,550.0],[815.0,529.0],[818.0,508.0],[820.0,486.0],[820.0,464.0],[820.0,442.0],[819.0,421.0],[816.0,400.0],[812.0,380.0],[808.0,359.0],[805.0,338.0],[802.0,316.0],[800.0,294.0],[799.0,272.0],[801.0,250.0],[805.0,228.0],[811.0,208.0],[819.0,187.0],[830.0,168.0],[842.0,149.0],[858.0,131.0],[874.0,115.0],[893.0,100.0],[913.0,88.0],[935.0,76.0],[957.0,67.0],[980.0,58.0],[1002.0,50.0],[1026.0,44.0],[1048.0,39.0],[1071.0,37.0],[1094.0,36.0],[1116.0,38.0],[1137.0,41.0],[1156.0,46.0],[1172.0,53.0],[1188.0,61.0],[1202.0,67.0],[1218.0,69.0],[1232.0,69.0],[1248.0,65.0],[1263.0,64.0],[1279.0,65.0],[1296.0,68.0],[1314.0,74.0],[1328.0,82.0],[1338.0,93.0],[1344.0,108.0],[1348.0,124.0],[1348.0,141.0],[1347.0,157.0],[1344.0,173.0],[1338.0,189.0],[1338.0,204.0],[1344.0,220.0],[1355.0,236.0],[1371.0,252.0],[1386.0,269.0],[1399.0,288.0],[1411.0,308.0],[1421.0,330.0],[1429.0,353.0],[1435.0,377.0],[1438.0,402.0],[1440.0,430.0],[1440.0,457.0],[1439.0,486.0]],[[51.0,91.0],[59.0,85.0],[67.0,81.0],[76.0,78.0],[86.0,78.0],[96.0,78.0],[105.0,81.0],[113.0,86.0],[119.0,92.0],[123.0,100.0],[125.0,108.0],[125.0,117.0],[122.0,126.0],[118.0,136.0],[112.0,142.0],[104.0,146.0],[96.0,146.0],[88.0,144.0],[79.0,141.0],[71.0,139.0],[64.0,137.0],[58.0,135.0],[52.0,132.0],[48.0,126.0],[45.0,120.0],[43.0,112.0],[43.0,104.0],[46.0,98.0]],[[754.0,31.0],[760.0,25.0],[767.0,21.0],[775.0,19.0],[784.0,18.0],[792.0,20.0],[800.0,23.0],[805.0,27.0],[809.0,33.0],[811.0,41.0],[811.0,48.0],[809.0,54.0],[805.0,59.0],[799.0,63.0],[792.0,66.0],[786.0,68.0],[778.0,68.0],[770.0,68.0],[763.0,65.0],[757.0,61.0],[753.0,56.0],[749.0,50.0],[748.0,43.0],[750.0,37.0]],[[724.0,964.0],[732.0,958.0],[740.0,954.0],[749.0,952.0],[758.0,952.0],[766.0,954.0],[774.0,956.0],[781.0,960.0],[786.0,965.0],[790.0,971.0],[791.0,976.0],[789.0,982.0],[784.0,986.0],[776.0,990.0],[768.0,993.0],[758.0,995.0],[749.0,995.0],[739.0,995.0],[731.0,993.0],[724.0,990.0],[720.0,986.0],[716.0,980.0],[716.0,975.0],[719.0,969.0]],[[1410.0,862.0],[1418.0,856.0],[1426.0,852.0],[1435.0,850.0],[1444.0,850.0],[1454.0,854.0],[1462.0,858.0],[1468.0,864.0],[1472.0,871.0],[1476.0,879.0],[1476.0,888.0],[1474.0,896.0],[1470.0,903.0],[1462.0,911.0],[1455.0,916.0],[1447.0,918.0],[1439.0,918.0],[1431.0,916.0],[1423.0,911.0],[1416.0,905.0],[1410.0,897.0],[1406.0,887.0],[1404.0,878.0],[1405.0,870.0]]] };      // 50.7.14: AC's third coast (coast8c3.py): the river bends, a cape, notched shores; the last four hulls are islets with no bases
+STATIC_MAPS.thin = { id: 'thin', w: 1500, h: 1000, size: 'small',      // 50.7.15: AC's map (three solid islands, eight floes), scaled 5/6 (AC, Dec 24); floes: the plates of ice (bases, limit, hull)
+  nodes: [[830,430],[975,370],[915,575],[1060,520],[760,600],[1250,830],[1375,745],[270,560],[420,490],[460,622],[150,860],[300,920],[300,800],[140,250],[275,330],[110,410],[482,217],[600,320],[425,108],[720,190],[840,80],[1355,150],[1215,240],[1400,330],[720,905],[870,820],[570,860],[1240,440],[1335,568],[1062,752],[1092,920]],
+  edges: [[0,1],[1,3],[3,2],[2,4],[4,0],[0,2],[5,6],[7,8],[8,9],[9,7],[8,4],[3,5],[10,11],[10,12],[11,12],[13,14],[13,15],[14,15],[16,17],[16,18],[19,20],[21,22],[21,23],[22,23],[24,25],[24,26],[25,26],[27,28],[29,30],[12,9],[15,7],[17,8],[19,0],[22,1],[25,2],[26,9],[27,3],[28,6],[29,2],[30,5],[14,16],[17,19],[18,20],[23,27],[29,25],[11,26]],
+  bridges: [[8,4],[3,5],[12,9],[15,7],[17,8],[19,0],[22,1],[25,2],[26,9],[27,3],[28,6],[29,2],[30,5],[14,16],[17,19],[18,20],[23,27],[29,25],[11,26]],
+  floes: [{"id":"F1","bases":[10,11,12],"limit":34,"hull":3},{"id":"F2","bases":[13,14,15],"limit":34,"hull":4},{"id":"F3","bases":[16,17,18],"limit":30,"hull":5},{"id":"F4","bases":[19,20],"limit":22,"hull":6},{"id":"F5","bases":[21,22,23],"limit":34,"hull":7},{"id":"F6","bases":[24,25,26],"limit":34,"hull":8},{"id":"F7","bases":[27,28],"limit":22,"hull":9},{"id":"F8","bases":[29,30],"limit":22,"hull":10}],
+  starts: [10,13,21,24], specials: {}, shape: 'islands',
+  garrison: {"0":10,"1":10,"2":12,"3":10,"4":10,"5":16,"6":16,"7":10,"8":10,"9":10,"10":10,"11":6,"12":6,"13":10,"14":6,"15":6,"16":7,"17":7,"18":7,"19":7,"20":7,"21":10,"22":6,"23":6,"24":10,"25":6,"26":6,"27":7,"28":7,"29":7,"30":7} };
+STATIC_MAPS.thin.deco = { kind: 'islands', groups: [0,0,0,0,0,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,7,7,7,8,8,8,9,9,10,10], hulls: [[[706,527],[710,503],[717,482],[725,461],[736,441],[748,422],[764,402],[782,385],[802,368],[826,353],[849,339],[873,327],[898,315],[922,305],[947,298],[971,295],[994,294],[1018,298],[1038,304],[1058,314],[1075,328],[1091,346],[1104,365],[1116,386],[1126,408],[1134,433],[1140,458],[1142,481],[1144,504],[1142,528],[1138,548],[1130,568],[1120,583],[1107,598],[1091,611],[1074,622],[1055,632],[1035,640],[1015,647],[995,653],[977,658],[958,662],[939,666],[920,668],[900,671],[880,673],[860,675],[840,678],[820,681],[800,683],[781,683],[762,681],[743,674],[725,666],[712,653],[702,637],[699,618],[699,594],[701,572],[702,549]],[[1191,824],[1197,803],[1208,783],[1222,763],[1240,745],[1262,727],[1285,712],[1308,698],[1331,688],[1353,678],[1375,674],[1396,674],[1416,678],[1434,688],[1449,699],[1460,716],[1467,735],[1469,758],[1469,781],[1465,801],[1458,819],[1447,837],[1432,852],[1415,868],[1395,881],[1372,893],[1348,903],[1324,911],[1301,916],[1278,918],[1256,916],[1237,909],[1219,898],[1204,881],[1195,863],[1190,844]],[[189,528],[197,507],[208,488],[223,471],[242,457],[266,445],[289,435],[313,425],[339,417],[365,409],[390,405],[415,405],[439,408],[462,414],[482,424],[498,437],[510,452],[518,472],[525,492],[532,512],[537,533],[542,557],[544,578],[545,601],[545,622],[543,643],[538,662],[529,678],[517,689],[502,698],[483,704],[463,708],[442,708],[417,704],[393,699],[371,692],[350,682],[330,670],[309,660],[287,652],[264,648],[240,644],[220,638],[205,626],[194,610],[188,590],[185,570],[185,549]],[[315,718],[74,815],[74,905],[287,990],[332,990],[370,964],[370,756]],[[79,194],[32,446],[96,494],[349,372],[352,294],[138,168]],[[331,80],[426,261],[607,419],[698,329],[435,11]],[[909,90],[900,43],[863,14],[816,14],[663,148],[654,214],[691,253],[744,256],[888,132]],[[1353,68],[1138,207],[1142,282],[1415,415],[1480,362],[1412,92]],[[923,742],[499,799],[490,909],[730,980],[960,850]],[[1318,636],[1365,632],[1398,598],[1403,552],[1287,388],[1223,372],[1180,404],[1172,457],[1278,610]],[[1046,973],[1090,990],[1135,975],[1160,935],[1129,732],[1112,703],[1077,683],[1024,692],[993,737],[1022,932]]] };
 function validateStaticMap(mp) {
   const bad = [], isN = v => typeof v === 'number' && isFinite(v);
   if (!mp || typeof mp !== 'object') return ['not a map'];
@@ -1903,6 +1924,7 @@ function newGame(opts) {
     echo: opts.echo ? Object.assign({ twin: (fixed && fixed.twin) || [], q: [], rings: [], nid: 0, orders: 0, lastReal: 0, lastIdle: 0, firing: false, redLost: 0, echoes: { pct: 0, one: 0, regroup: 0, lock: 0, up: 0 }, toward: 0, lockCopy: null,
       fail: { noTwin: 0, noSource: 0, outOfReach: 0, noPoint: 0 }, failLog: [], idleTurns: [], lostAt: [], spineAt: {}, redHomeAt: null, lastFail: null, spared: 0, capped: [] }, opts.echo) : null,      // 50.7.4: the copy rule      // 50.7.1: neutral help (nestCall)
     gates: opts.gates && fixed && fixed.gates ? gateNew(fixed, opts.gates) : null,      // 50.7.10: the gate rule
+    ice: opts.ice && fixed && fixed.floes ? iceNew(fixed, opts.ice) : null,      // 50.7.15: the ice rule (Thin Ice)
     scenarioId: opts.scenarioId || null, practice: opts.practice || null, lesson: opts.lesson ? Object.assign({ awake: false, wokeAt: null }, opts.lesson) : null, obj: opts.objective || { type: 'conquest' }, starGoals: opts.stars || null,
     os: { hold: 0, forges: 0, surv: 0 }, playerLosses: 0,
     bridges: new Set((m.bridges || []).map(([a, b]) => a < b ? a + '-' + b : b + '-' + a)),
@@ -2315,6 +2337,7 @@ function update(dt) {
     troops.length = w;
   }
 
+  if (G.ice) iceStep(dt);      // 50.7.15
   presenceStep(dt);
   recount();
   truceStep();
@@ -2372,6 +2395,7 @@ function presenceStep(dt) {
 }
 
 function hitBase(n, team, dmg, x, y) {
+  if (n.sunk) return;      // 50.7.15: a sunk base is out of play
   if (team < 0 && !G.nest) return;                    // unclaimed troops guard their ground; they never take bases (50.7.1: except under G.nest)
   // a base can only soak up so much per second, so even a huge army needs a few seconds
   const d = Math.min(dmg, n.budget);
@@ -2640,6 +2664,7 @@ function recount() {
       const sp = G.spot[T.i] || (G.homes[T.i] >= 0 ? G.nodes[G.homes[T.i]] : null);
       G.fx.push({ k: 'elim', c: T.i, x: sp ? sp.x : undefined, y: sp ? sp.y : undefined, b: G.t });
       G.log.push({ t: G.t, k: 'out', b: T.i, a: G.lastTaker[T.i] });
+      if (G.ice) G.ice.kos.push([+G.t.toFixed(1), T.i, G.lastTaker[T.i] === ICE ? 'ice' : G.lastTaker[T.i]]);      // 50.7.15: who knocked it out (the kos star)
     }
   }
   if (G.teams[PLAYER].bases > G.peak) G.peak = G.teams[PLAYER].bases;
@@ -2724,6 +2749,7 @@ function checkEnd() {
   const owner = G.teams.find(T => T.bases === N);
   const king = G.mods.koth && G.crown >= 0 ? G.teams.find(T => T.hill >= kothGoal(T.i)) : null;
   let w = owner || king, reason = owner ? 'conquest' : 'crown';
+  if (!w && P.alive && o.type === 'last' && G.teams.every(T => T.i === PLAYER || !T.alive)) { w = P; reason = 'last'; }      // 50.7.15: last one standing (neutral bases left over don't block it)
   if (!w && P.alive && ((o.type === 'hold' && G.os.hold >= o.secs) || (o.type === 'forges' && G.os.forges >= o.secs) || (o.type === 'survive' && G.os.surv >= o.secs))) { w = P; reason = 'objective'; }
   if (w) { G.over = true; G.winner = w.i; G.result = w.i === PLAYER ? 'win' : 'lose'; G.endReason = reason; }
   else if (!P.alive && (!G.autoplay || G.scenarioId)) { G.over = true; G.result = 'lose'; }
@@ -2771,6 +2797,116 @@ function aiSpend(team) {
     let r = G.rng() * tot, pick = opts[0];
     for (const k of opts) { r -= w[k]; if (r <= 0) { pick = k; break; } }
     upgrade(team, pick);
+  }
+}
+
+
+// ---- 50.7.15: Thin Ice (T3_M3). A floe is a plate of ice holding two or three bases; solid ground never sinks. A floe's weight is every troop standing
+// at its bases (any colour, neutral garrisons too; troops on a road don't count until they land). Over its limit it cracks for ice.crack s: back at
+// the limit or under in that time and it holds, its limit cut to ice.hold of itself for good; still over and it sinks: its bases go out of play
+// (neutral, no roads, no garrison, gone from every total), every troop on them and every troop walking at one is lost, troops walking away go on.
+// The thaw: from thaw.from s, every thaw.every s, each floe's limit falls by 1/thaw.part of its start. Who knocked a colour out: whoever took its last
+// base, or the ice (ICE) when its last base sank.
+const ICE = -2;
+function iceNew(fixed, o) {
+  const of = fixed.nodes.map(() => -1);
+  const floes = fixed.floes.map((f, k) => { for (const b of f.bases) of[b] = k; return { id: f.id, bases: f.bases.slice(), hull: f.hull, lim0: f.limit, lim: f.limit, w: 0, crackT: null, crackAt: null, crackW: 0, cracks: 0, sunk: false, sunkAt: null }; });
+  return Object.assign({ crack: 5, hold: 2 / 3, thaw: null }, o, { floes, of, lost: [0, 0, 0, 0, 0], cracks: [], sinks: [], kos: [], homeSunk: {}, thawN: 0, peak: {} });
+}
+function iceStep(dt) {
+  const I = G.ice, F = I.floes;
+  for (const f of F) f.w = 0;
+  for (const t of G.troops) if (!t.path.length) { const k = I.of[t.home]; if (k >= 0) F[k].w++; }
+  for (const f of F) if (!f.sunk && f.bases.some(b => G.nodes[b].owner === PLAYER) && f.w > (I.peak[f.id] || 0)) I.peak[f.id] = f.w;      // the Logger's weightPeak: a floe's heaviest moment while you hold a base on it
+  const TH = I.thaw;
+  if (TH && G.t >= TH.from) { const k = Math.floor((G.t - TH.from) / TH.every) + 1; while (I.thawN < k) { I.thawN++; for (const f of F) if (!f.sunk) f.lim = Math.max(0, f.lim - f.lim0 / TH.part); } }
+  for (let k = 0; k < F.length; k++) {
+    const f = F[k]; if (f.sunk) continue;
+    if (f.crackT == null) {
+      if (f.w > f.lim || f.lim <= 0) { f.crackT = 0; f.crackAt = G.t; f.crackW = f.w; G.fx.push({ k: 'crack', f: k, b: G.t }); G.log.push({ t: G.t, k: 'crack', f: f.id }); }
+      continue;
+    }
+    f.crackT += dt; f.crackW = Math.max(f.crackW, f.w);
+    if (f.w <= f.lim && f.lim > 0) {
+      I.cracks.push([+f.crackAt.toFixed(1), f.id, f.crackW, +f.lim.toFixed(1), 'held']);
+      f.lim *= I.hold; f.cracks++; f.crackT = null; G.fx.push({ k: 'held', f: k, b: G.t });
+    } else if (f.crackT >= I.crack) { I.cracks.push([+f.crackAt.toFixed(1), f.id, f.crackW, +f.lim.toFixed(1), 'sank']); iceSink(k); }
+  }
+}
+function iceSink(k) {
+  const I = G.ice, f = I.floes[k], nodes = G.nodes, S = new Set(f.bases), lost = [0, 0, 0, 0, 0, 0], owners = f.bases.map(b => nodes[b].owner);
+  f.sunk = true; f.sunkAt = G.t; f.crackT = null;
+  for (const b of f.bases) {
+    const n = nodes[b], prev = n.owner;
+    if (prev >= 0) {
+      G.lastTaker[prev] = ICE; G.spot[prev] = { x: n.x, y: n.y };
+      if (prev === PLAYER) G.playerLosses++;
+      if (G.homes[prev] === b) { I.homeSunk[prev] = +G.t.toFixed(1); G.log.push({ t: G.t, k: 'home', a: ICE, b: prev }); if (prev === PLAYER && G.homeLost == null) G.homeLost = G.t; }
+    }
+    n.owner = NEUTRAL; n.sunk = true; n.nCap = 0; n.hp = n.maxHp; n.heat = 0; n.kind = null;
+    for (const v of n.adj) nodes[v].adj = nodes[v].adj.filter(u => u !== b);
+    n.adj = [];
+  }
+  G.edges = G.edges.filter(([a, b]) => !S.has(a) && !S.has(b));
+  for (const key of [...G.bridges]) { const [a, b] = key.split('-').map(Number); if (S.has(a) || S.has(b)) G.bridges.delete(key); }
+  let w = 0;
+  for (const t of G.troops) {
+    if (t.path.length ? S.has(t.path[0]) : S.has(t.home)) {      // on a sunk base, or walking at one: lost
+      lost[t.team + 1]++; if (t.team >= 0) { G.teams[t.team].lost++; I.lost[t.team]++; }
+      t.dead = true; if (G.fx.length < 400) G.fx.push({ k: 'pop', x: t.x, y: t.y, c: t.team, b: G.t, by: ICE, hx: 0, hy: 0 });
+      continue;
+    }
+    const j = t.path.findIndex(v => S.has(v)); if (j > 0) t.path.length = j;      // a road further on is gone: it stops short
+    G.troops[w++] = t;
+  }
+  G.troops.length = w;
+  for (let i = 0; i < 5; i++) { if (S.has(G.lock[i])) G.lock[i] = null; const T = G.teams[i]; if (S.has(T.target)) T.target = null; if (S.has(T.raid)) T.raid = null; }
+  I.sinks.push({ t: +G.t.toFixed(1), f: f.id, owners, lost: lost.slice(1), neu: lost[0] });
+  G.fx.push({ k: 'sink', f: k, b: G.t }); G.log.push({ t: G.t, k: 'sink', f: f.id });
+  G._rtCache = null;
+}
+function iceSolidNear(from) {      // the nearest base on solid ground by road, whoever holds it (-1: none)
+  const I = G.ice, nodes = G.nodes, N = nodes.length, d = new Float64Array(N).fill(Infinity), done = new Uint8Array(N); d[from] = 0;
+  for (;;) {
+    let u = -1, bd = Infinity;
+    for (let i = 0; i < N; i++) if (!done[i] && d[i] < bd) { bd = d[i]; u = i; }
+    if (u < 0) return -1;
+    if (I.of[u] < 0) return u;
+    done[u] = 1;
+    for (const v of nodes[u].adj) { const nd = d[u] + Math.hypot(nodes[u].x - nodes[v].x, nodes[u].y - nodes[v].y); if (nd < d[v]) d[v] = nd; }
+  }
+}
+function iceDest(team, k, n) {      // where a floe's surplus goes: the refuge; else the nearest base held off the ice; else one held on a floe with room; else the nearest solid base (an attack)
+  const I = G.ice, T = G.teams[team], nodes = G.nodes, N = nodes.length, IT = T.diff.ice, d = new Float64Array(N).fill(Infinity), done = new Uint8Array(N);
+  for (const b of I.floes[k].bases) if (nodes[b].owner === team) d[b] = 0;
+  let solid = -1, floe = -1, open = -1;
+  for (;;) {
+    let u = -1, bd = Infinity;
+    for (let i = 0; i < N; i++) if (!done[i] && d[i] < bd) { bd = d[i]; u = i; }
+    if (u < 0) break;
+    done[u] = 1;
+    const uk = I.of[u], here = uk === k;
+    if (nodes[u].owner !== team) { if (T.refuge && u === T.refuge.v) return u; if (uk < 0 && open < 0) open = u; continue; }      // a base it doesn't hold: a way in, not a way through (routing's rule)
+    if (!here) {
+      if (T.refuge && u === T.refuge.v) return u;
+      if (uk < 0) { if (solid < 0) solid = u; } else if (floe < 0 && !I.floes[uk].sunk && I.floes[uk].crackT == null && I.floes[uk].w + n <= I.floes[uk].lim * IT.keep) floe = u;
+    }
+    for (const v of nodes[u].adj) { const nd = d[u] + Math.hypot(nodes[u].x - nodes[v].x, nodes[u].y - nodes[v].y); if (nd < d[v]) d[v] = nd; }
+  }
+  return solid >= 0 ? solid : floe >= 0 ? floe : open;
+}
+function iceThink(team) {      // a Thin Ice rival's terms, each think: refuge (home floe cracking: the nearest solid base is its top target for a while), then the ice: surplus off its floes
+  const I = G.ice, T = G.teams[team], D = T.diff, IT = D.ice, nodes = G.nodes;
+  const hk = G.homes[team] >= 0 ? I.of[G.homes[team]] : -1, hf = hk >= 0 ? I.floes[hk] : null;
+  if (D.refuge && hf && !hf.sunk && hf.crackT != null && T.refugeAt !== hf.crackAt) { T.refugeAt = hf.crackAt; const v = iceSolidNear(G.homes[team]); if (v >= 0) { T.refuge = { v, until: G.t + D.refuge.secs }; G.log.push({ t: G.t, k: 'refuge', a: team, b: v }); } }
+  if (T.refuge && G.t >= T.refuge.until) T.refuge = null;
+  for (let k = 0; k < I.floes.length; k++) {
+    const f = I.floes[k]; if (f.sunk || f.w <= (f.crackT != null ? f.lim * IT.keep : f.lim * IT.pre)) continue;
+    const on = t => !t.path.length && I.of[t.home] === k && nodes[t.home].owner === team;
+    let have = 0; for (const t of G.troops) if (t.team === team && on(t)) have++;
+    const n = Math.min(have, Math.ceil(f.w - f.lim * IT.keep)); if (n <= 0) continue;
+    const dest = iceDest(team, k, n); if (dest < 0) continue;
+    command(team, dest, 1, on, Infinity, n);
   }
 }
 
@@ -2903,6 +3039,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
   const DO = D.defOnly && !full;      // 50.7.4: M8's rival: retreat and defend only, nothing to spend
   if (!DO) aiSpend(team);
   const sm = D.smart || 0, S = statArrays();
+  if (G.ice && D.ice) iceThink(team);      // 50.7.15
   let bAllow = null, bPrey = -1, bLead = -1;           // BOUNTY (49.1.1): everyone hunts the crown holder; the crown holder hunts the runner-up
   const TRc = G.truce, SLP = asleep(team), tNeu = (!!TRc && TRc.end == null) || SLP;      // 50.5.5: Truce: neutral bases only while it lasts; after it, Bounty's hunt for the leader (50.5.9: Manhunt's sleeper too)
   const PCT = !!(G.pact && G.pact.includes(team)), ZN = SLP ? new Set(G.hunt.zone) : null;      // 50.5.9: Manhunt: the pact's rivals hunt only you; the sleeper stays in its zone
@@ -2935,6 +3072,9 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
   const enemyAt = v => { let s = 0; for (let k = 0; k < 6; k++) if (k !== ti) s += P6[v * 6 + k]; return s; };
   const GQ = G.gates, GD = (GQ && D.gate) || null, GLV = {}; if (GQ) for (const g of GQ.list) GLV[g.lever] = g;      // 50.7.10: the gate rule (GD: the rival's lever terms)
   const pas = GQ ? ((u, v) => passable(u, v, team)) : (() => true);
+  const IC = G.ice && D.ice ? G.ice : null, IT = IC ? D.ice : null;      // 50.7.15: Thin Ice: iceRoom(v, o): troops it may land at v without passing the floe's limit (Infinity off the ice); on a floe that is cracking -1, or Infinity for a knockout (every base o has left is on it)
+  const onF = IC ? IC.floes.map(() => 0) : null; if (IC) for (const t of G.troops) if (t.team === team && !t.path.length && IC.of[t.home] >= 0) onF[IC.of[t.home]]++;      // its own troops standing on each floe: moving them within the floe weighs nothing more
+  const iceRoom = (v, o) => { const k = IC.of[v]; if (k < 0) return Infinity; const f = IC.floes[k]; if (f.crackT == null) return f.lim - f.w - 1 + onF[k]; return o >= 0 && o !== team && G.teams[o].bases === f.bases.filter(b => nodes[b].owner === o).length ? Infinity : -1; };
   const NS = G.nest, defAt = NS && NS.aware ? (v => enemyAt(v) + (nodes[v].owner === NEUTRAL ? nestHelp(v) * S.st[0] * (NS.awareK != null ? NS.awareK : 1) : 0)) : enemyAt;      // 50.7.1
   // smart rivals keep a garrison at the base that enemy troops are walking up to, so an attack elsewhere does not strip it.
   // Only moving enemy troops count, only against the nearest of our bases, and the reserve is picked once so every command agrees on it.
@@ -3067,6 +3207,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
     const my = committed[n.id]; if (my >= en * 1.25) continue;
     const rt = routeTable(team, n.id), reach = reachFrom(rt, n.id, DEF_R);
     if (reach <= 0.5) continue;
+    const dRm = IC ? iceRoom(n.id, team) : Infinity; if (dRm < 2) continue;      // 50.7.15: no help onto a floe with no room (or one that is cracking)
     if (DF && en >= (mine[n.id] + reach) * DF.ratio) continue;                    // hopeless: the retreat takes the garrison out, no troops are fed in a few at a time
     if (DF && T.dskip && T.dskip[n.id] > G.t) continue;                           // nobody could go last time: look at the other bases first
     if (HW && n.pres[ti] === 0 && HW[n.id] && HW[n.id].rate > 0.5) {               // nobody is defending it and its health is draining: can the help arrive before it falls?
@@ -3076,7 +3217,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
     const sc = 2.5 + en / (my + 1) + (1 - n.hp / n.maxHp) * 1.5 + (GD && GLV[n.id] ? GD.def || 0 : 0) + (DF ? (T.dcom && T.dcom.node === n.id ? DF.stick : 0) - n.id * 1e-4 : G.rng() * .3) - (viaWarn ? 1 : 0);
     let fr = Math.min(1, Math.max(.4, (en * 1.3 - my) / reach));
     if (viaWarn && appr < WN.real * armyTot) fr = Math.min(fr, Math.max(0.05, WN.cap * armyTot / reach));   // a small force never pulls more than its share of the army; a force as big as the army is a real attack
-    if (!best || sc > best.sc) best = { sc, node: n.id, frac: fr, kind: 'def', R: DEF_R, warn: viaWarn };
+    if (!best || sc > best.sc) best = { sc, node: n.id, frac: fr, kind: 'def', R: DEF_R, warn: viaWarn, exact: dRm < Infinity ? Math.floor(Math.min(dRm, reach * fr / S.st[ti] + 1)) : undefined };
   }
   if (DF && best && best.kind === 'def') {               // DEADLY: carry the defense out now; if nobody can go, forget it for a few seconds and carry on with the rest of the plan
     const away = T.dcom && T.dcom.node !== best.node ? T.dcom.node : -1;           // switching: the troops already on their way to the first base stay on it
@@ -3154,6 +3295,8 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
       }
       if (R > ATK_R) continue;                          // not enough strength close enough
       const avail = reachFrom(rt, -1, R + 80) * fr;
+      let ex;      // 50.7.15: on the ice it lands no more than the floe has room for, and doesn't go if what it needs won't fit
+      if (IC) { const rm = iceRoom(v, o); if (rm < Infinity) { if (rm < need * fr / S.st[ti]) continue; ex = Math.max(1, Math.floor(Math.min(rm, avail / S.st[ti] + 1))); } }
       if (lastStand) { const gone = (held ? held.size : 0) * S.st[ti] * fr; if (avail - gone < Math.max(LSd.min, def * margin + 3) || avail - gone < LSd.troops * S.st[ti]) continue; }           // a last stand does not send a handful: one gathered force, or none
       let sc = (avail - def) / (def + 2) - R / (1500 / ((D.dly && D.dly.near) || 1));    // nearer targets win ties
       sc += (seen && !seen[v] ? 0 : (1 - nodes[v].hp / nodes[v].maxHp)) * 0.8;
@@ -3163,6 +3306,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
       if (far) sc += AW.bonus;
       if (NS && v === NS.heart && o !== team && def < armyAll4) sc += NS.bonus;      // 50.7.1: the Heart, once its cost is under the army
       if (GD) { if (GLV[v]) sc += (GD.lever || 0) + (GD.behind || 0) * gateWorth(team, GLV[v]); else if (LH && LH[v] < 3) sc += GD.toward * (1 - LH[v] / 3); }      // 50.7.10: a lever (and what its gate opens and shuts), or a base on the way to one
+      if (IC) { const k = IC.of[v]; if (k >= 0) sc -= IC.floes[k].cracks * IT.cracked; if (T.refuge && T.refuge.v === v && G.t < T.refuge.until) sc += D.refuge.bonus; }      // 50.7.15: a cracked floe is worth less; the refuge
       if (o === NEUTRAL) sc += 0.6;
       else {
         if (bPrey >= 0 && o === bPrey) sc += 2.0;   // BOUNTY: the crown (or its challenger) is the prize
@@ -3172,12 +3316,12 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
         if (G.teams[o].count < T.count * 0.6) sc += 0.3;
       }
       sc += G.rng() * 0.35;
-      if (!best || sc > best.sc) best = { sc, node: v, frac: fr, kind: 'atk', R: R + 80 };
+      if (!best || sc > best.sc) best = { sc, node: v, frac: fr, kind: 'atk', R: R + 80, exact: ex };
     }
   }
 
   if (best) {
-    const r = command(team, best.node, best.frac, best.kind === 'atk' ? holdFilter : null, best.R);
+    const r = command(team, best.node, best.frac, best.kind === 'atk' ? holdFilter : null, best.R, best.exact);      // 50.7.15: exact (Thin Ice: what fits on the floe)
     if (best.kind === 'atk') {
       if (r) {
         T.target = best.node; T.sent = 0; T.since = G.t; G.lock[team] = best.node;     // AI locks on too
@@ -3196,6 +3340,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
       let stage = -1, sm = -1;
       for (const u of nodes[wv].adj) if (nodes[u].owner === team && mine[u] > sm && pas(u, wv)) { sm = mine[u]; stage = u; }
       let total = 0; for (let i = 0; i < N; i++) total += mine[i];
+      if (stage >= 0 && IC && IC.of[stage] >= 0) stage = -1;      // 50.7.15: never masses on the ice
       if (stage >= 0 && mine[stage] < total * 0.5) command(team, stage, lastStand ? 0.9 : 0.6, null, 520);
     }
   }
@@ -3219,6 +3364,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
       if (v === T.target || (v === T.avoid && G.t < T.avoidUntil)) continue;
       const need = Math.max(5, def * D.margin + 3);
       if (committed[v] >= need * 0.8) continue;
+      if (IC && iceRoom(v, nv.owner) < need / S.st[ti]) continue;      // 50.7.15
       let src = -1, sb = 0;
       for (const u of nv.adj) { if (nodes[u].owner !== team || !pas(u, v)) continue; const av = idleAt[u]; if (av > sb) { sb = av; src = u; } }      // 50.7.10: not across a shut gate
       if (src < 0 || sb < need) continue;
@@ -3256,6 +3402,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
       if (ZN && !ZN.has(v)) continue;
       const def = defAt(v), avail = idleStr * 0.65;
       if (avail < def * D.margin * (T.style.margin || 1) + 2) continue;
+      if (IC && iceRoom(v, o) < avail / S.st[ti]) continue;      // 50.7.15
       const sc = (avail - def) / (def + 2) + (o === NEUTRAL ? 0.5 : 0) + (1 - nodes[v].hp / nodes[v].maxHp) * 0.6 + G.rng() * 0.3;
       if (!pick || sc > pick.sc) pick = { sc, v };
     }
@@ -4043,7 +4190,7 @@ function toScreen(x, y) {
 function pickNode(px, py) {
   const w = toWorld(px, py), rad = Math.max(34, 24 / V.s);
   let best = null, bd = rad * rad;
-  for (const n of G.nodes) { const d = (n.x - w.x) ** 2 + (n.y - w.y) ** 2; if (d < bd) { bd = d; best = n; } }
+  for (const n of G.nodes) { if (n.sunk) continue; const d = (n.x - w.x) ** 2 + (n.y - w.y) ** 2; if (d < bd) { bd = d; best = n; } }      // 50.7.15: not a sunk base
   return best;
 }
 function reachable(n) {
@@ -4898,6 +5045,62 @@ function gateBar(x, y, ux, uy, nx, ny, P, open, col, w, lw) {      // the mark i
 }
 const gateCol = h => h >= 0 ? markCol(colorOf(h)) : gateInk();
 const gateHeld = () => infoNode && G.gates ? G.gates.list.find(g => g.lever === infoNode.id) : null;      // a lever's card is open (press and hold, on the brief's map or in a match): its gate lights
+// 50.7.15: Thin Ice's floes (a general slot; drawn in every look, Rime's colours in Rime). The plate outlines are the map's own hulls (deco), so the
+// land underneath stays as each look draws it; this lays the ice's state over it: frost from 75% of the limit, cracks while it cracks (and after it
+// held), and a sunk floe as open water after it breaks up.
+const ICED = { g: null, cr: [] };
+function iceCracks(k, hull) {      // a floe's cracks, the same every frame: lines from points on its edge in toward the middle, kinked
+  if (ICED.g !== G) { ICED.g = G; ICED.cr = []; }
+  if (ICED.cr[k]) return ICED.cr[k];
+  let s = (k + 1) * 2654435761 >>> 0; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  let cx = 0, cy = 0; for (const [x, y] of hull) { cx += x; cy += y; } cx /= hull.length; cy /= hull.length;
+  const out = [], n = 7;
+  for (let i = 0; i < n; i++) {
+    const a = hull[Math.floor((i + rnd() * 0.8) / n * hull.length) % hull.length], tx = cx + (rnd() - 0.5) * 60, ty = cy + (rnd() - 0.5) * 60, pts = [[a[0], a[1]]], m = 5;
+    for (let j = 1; j <= m; j++) { const f = j / m, x = a[0] + (tx - a[0]) * f, y = a[1] + (ty - a[1]) * f, dx = tx - a[0], dy = ty - a[1], l = Math.hypot(dx, dy) || 1, w = (rnd() - 0.5) * 16 * (1 - f * 0.5);
+      pts.push([x - dy / l * w, y + dx / l * w]); }
+    out.push(pts);
+  }
+  return (ICED.cr[k] = { lines: out, cx, cy });
+}
+const iceSea = () => isRime() ? '#030a14' : isInk() ? IK_BG : isSand() ? SA_BG : 'rgba(4,6,10,0.94)';
+function drawIce(now) {
+  const I = G.ice, hulls = G.deco && G.deco.hulls; if (!hulls) return;
+  const RM = isRime(), k1 = 1 / V.s, ink = RM ? '226,244,255' : isInk() || isSand() ? '40,36,32' : '255,255,255';
+  ctx.save(); ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (let k = 0; k < I.floes.length; k++) {
+    const f = I.floes[k], h = hulls[f.hull]; if (!h) continue;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of h) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < VIS.x0 || x0 > VIS.x1 || y1 < VIS.y0 || y0 > VIS.y1) continue;
+    const path = (sc, cx, cy) => { ctx.beginPath(); h.forEach(([x, y], i) => { const px = cx + (x - cx) * sc, py = cy + (y - cy) * sc; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.closePath(); };
+    const C = iceCracks(k, h), strokeCracks = (frac, a, w) => {
+      ctx.strokeStyle = `rgba(${ink},${a})`; ctx.lineWidth = w; ctx.beginPath();
+      const nl = Math.max(1, Math.ceil(C.lines.length * Math.min(1, frac * 1.6)));
+      for (let i = 0; i < nl; i++) { const L = C.lines[i], m = Math.max(1, Math.round((L.length - 1) * Math.min(1, frac * 1.2))); ctx.moveTo(L[0][0], L[0][1]); for (let j = 1; j <= m; j++) ctx.lineTo(L[j][0], L[j][1]); }
+      ctx.stroke();
+    };
+    if (f.sunk) {
+      const age = G.t - f.sunkAt;
+      ctx.fillStyle = iceSea(); path(1, C.cx, C.cy); ctx.fill();
+      if (age < 2.5 && !reduceMotion) {      // breaking up: the plate shrinks into the water, its cracks bright, then gone
+        const p = age / 2.5; ctx.globalAlpha = 1 - p;
+        ctx.fillStyle = `rgba(${RM ? '190,230,255' : '220,220,220'},0.35)`; path(1 - 0.35 * p, C.cx, C.cy); ctx.fill();
+        strokeCracks(1, 0.9, Math.max(1.4, 1.2 * k1)); ctx.globalAlpha = 1;
+      } else { ctx.strokeStyle = `rgba(${ink},0.10)`; ctx.lineWidth = Math.max(1, 0.8 * k1); ctx.setLineDash([2, 6]); path(1, C.cx, C.cy); ctx.stroke(); ctx.setLineDash([]); }
+      continue;
+    }
+    const r = f.lim > 0 ? f.w / f.lim : 9;
+    if (r >= 0.75) {      // frost: the edge whitens as it fills
+      const a = Math.min(1, 0.3 + (r - 0.75) * 2.4) * (HC ? 1 : 0.8);
+      ctx.strokeStyle = `rgba(${ink},${a})`; ctx.lineWidth = Math.max(1.2, 1.1 * k1) * (HC ? 1.5 : 1); path(1, C.cx, C.cy); ctx.stroke();
+    }
+    if (f.crackT != null) {      // cracking: the cracks spread over the crack time, pulsing
+      const p = Math.min(1, f.crackT / I.crack), pu = reduceMotion ? 1 : 0.7 + 0.3 * Math.sin(now * 14);
+      strokeCracks(p, 0.95 * pu, Math.max(1.6, 1.5 * k1) * (HC ? 1.4 : 1));
+    } else if (f.cracks) strokeCracks(1, HC ? 0.7 : 0.45, Math.max(1, 0.9 * k1));      // it cracked and held: the cracks stay
+  }
+  ctx.restore();
+}
 function drawGates(now) {      // under the bases and troops: the rails, and the gates themselves
   const Q = G.gates, k = 1 / V.s, ink = gateInk(), lit = gateHeld();
   ctx.save();
@@ -5357,6 +5560,7 @@ function draw(now) {
   if (coach && coach.route) drawCoachRoute(now);      // 50.4.2: the lesson's out-of-reach moment
   if (G.hunt && G.hunt.fence) drawHuntFence(now);      // 50.5.9: Manhunt's sleeper's fence
   if (G.gates) drawGates(now);      // 50.7.10: the gates (a general slot)
+  if (G.ice) drawIce(now);      // 50.7.15: Thin Ice's floes (a general slot)
 
   if (selCheck() && selValid()) {
     const sn = G.nodes[selBase];
@@ -5386,7 +5590,7 @@ function draw(now) {
   }
   if (G.echo && (mode === 'play' || mode === 'paused' || mode === 'ending')) drawEchoRings();      // 50.7.4: M8's copy rings (a general slot)
   for (const n of nodes) {
-    if (!inV(n.x, n.y)) continue;
+    if (!inV(n.x, n.y) || n.sunk) continue;      // 50.7.15: a sunk base is gone
     const c = colorOf(n.owner);
     if (NB) drawSun(n, c, now);
     else if (RM) drawCrystal(n, c, now);
@@ -6426,7 +6630,7 @@ function drawRimeFrost(now) {                        // under the lines: the fro
   const mv = reduceMotion ? 0 : 1;
   ctx.globalCompositeOperation = 'lighter';
   for (const n of G.nodes) {
-    if (n.owner < 0 || !inV(n.x, n.y)) continue;
+    if (n.owner < 0 || !inV(n.x, n.y)) continue;      // (a sunk base is unclaimed: no frost)
     let rec = RIME.own.get(n.id);
     if (!rec) { rec = { o: n.owner, t: -99 }; RIME.own.set(n.id, rec); }
     else if (rec.o !== n.owner) { rec.o = n.owner; rec.t = mv ? now : -99; }
@@ -9628,6 +9832,19 @@ function hud() {
     G.truce.told = true;
     if (G.t - G.truce.end < 3) { banner('THE TRUCE IS OVER', '#ffcd30'); toast('The truce is over. Every base is fair game.', '#ffcd30'); shake(8); truceCue(); }
   }
+  if (G.ice && !watching) {      // 50.7.15: Thin Ice: your floe cracking, a sink that took a base of yours or a rival's home, star B gone (DC's words, WC to check)
+    const I = G.ice;
+    for (const f of G.fx) {
+      if (f.iceSeen || (f.k !== 'crack' && f.k !== 'sink')) continue; f.iceSeen = 1; if (G.t - f.b > 3) continue;
+      const F = I.floes[f.f];
+      if (f.k === 'crack') { iceCue(0); if (F.bases.some(b => G.nodes[b].owner === PLAYER)) toast('Your ice is cracking. Lighten it, fast.', '#bfe6ff'); }
+      else { iceCue(1); const S = I.sinks.find(x => x.f === F.id), mine = S ? S.owners.filter(o => o === PLAYER).length : 0, home = S ? S.owners.find((o, i) => o >= 0 && G.homes[o] === F.bases[i]) : undefined;
+        if (mine) { toast(home === PLAYER ? 'Your home went through the ice.' : mine > 1 ? 'The ice took ' + mine + ' of your bases.' : 'The ice took a base of yours.', '#bfe6ff'); shake(8); }
+        else if (home != null && home >= 0) { toast(TEAM_NAMES[home] + "'s home went through the ice.", TEAM_COLORS[home], home); shake(4); } else shake(3); }
+    }
+    const sc = SCENARIOS.find(x => x.id === G.scenarioId), gB = sc && sc.stars.find(x => x.k === 'icelost');
+    if (gB && !I.toldB && I.lost[PLAYER] >= gB.v) { I.toldB = true; toast('The ice has taken ' + gB.v + ' of your troops. That star is gone.', '#ffcd30'); }
+  }
   if (G.nest && G.nest.sent > 0 && !G.nest.told) { G.nest.told = true; toast('Neutral help is on the way.', NEUTRAL_COLOR); }      // 50.7.1: the first help of the match (WC)
   if (G.nest && G.nest.strikeT != null && !G.nest.toldS) { G.nest.toldS = true; if (!watching && G.t - G.nest.strikeT < 3) toast('The neighbors want it back.', NEUTRAL_COLOR); }      // 50.7.3: the first strike-back at a base you took, once a match (WC)
   if (G.scenarioId && !G.gateTold && !watching && !G.over) {      // 50.7.9: star 1's clock ran out, so stars 2 and 3 go too (any level whose star 1 is a clock). Once a match, only while fresh (WC's words)
@@ -9653,6 +9870,7 @@ function hud() {
       let held = 0, tot = 0; for (const n of G.nodes) if (n.kind === 'forge') { tot++; if (n.owner === PLAYER) held++; }
       lbl = 'Hold every Forge'; txt = `${held}/${tot} forges · ${Math.floor(G.os.forges)}/${o.secs} s`; fr = Math.max(held / Math.max(1, tot) * 0.5, G.os.forges / o.secs);
     } else if (o.type === 'crown') { lbl = 'King of the hill'; txt = fmt(G.t); }
+    else if (o.type === 'last') { let left = 0, all = 0; for (const T of G.teams) if (T.i !== PLAYER && T.active) { all++; if (T.alive) left++; } lbl = 'Last one standing'; txt = `${left} ${left === 1 ? 'rival' : 'rivals'} left · ${fmt(G.t)}`; fr = all ? (all - left) / all : 0; }      // 50.7.15 (DC's words)
     if (G.truce) {                                  // 50.5.5: Truce: the neutral bases left, then the minute to knock out a rival (words settled with WC, 50.5.8)
       if (G.truce.end == null) { let nl = 0; for (const q of G.nodes) if (q.owner === NEUTRAL) nl++; lbl = 'Truce'; txt = `${nl} neutral ${nl === 1 ? 'base' : 'bases'} left · ${fmt(G.t)}`; }
       else if (G.t - G.truce.end < 60) { lbl = 'War'; txt = `${Math.ceil(60 - (G.t - G.truce.end))} s to knock out a rival · ${fmt(G.t)}`; }
@@ -9901,6 +10119,10 @@ function spRival(t, pan) { const c = AC.currentTime; SP.rc = SP.rc.filter(x => c
 function truceCue() {                                  // 50.5.5: the truce is over: a rising call, the same in every look for now (a placeholder until SC gives each look its own)
   if (!AC || !settings.sound || !audible() || AC.state !== 'running') return;
   const t = AC.currentTime + 0.05; [55, 62, 67, 74].forEach((m, i) => spNote(t + i * 0.16, m, 0.9 + i * 0.15, 0.065, 0));
+}
+function iceCue(sink) {      // 50.7.15: Thin Ice: a crack (a high tick) or a sink (a falling run), the same in every look (a placeholder until SC)
+  if (!AC || !settings.sound || !audible() || AC.state !== 'running') return;
+  const t = AC.currentTime + 0.03; (sink ? [57, 52, 47, 41] : [88, 83]).forEach((m, i) => spNote(t + i * (sink ? 0.14 : 0.06), m, sink ? 0.9 : 0.25, sink ? 0.07 : 0.04, 0));
 }
 function spKnock(t) { [62, 57, 53, 46].forEach((m, i) => spNote(t + i * 0.22, m, 0.55, 0.06, 0)); }
 function simpleFx() {                                  // captures and knockouts, once each
@@ -13240,6 +13462,8 @@ function goalState(g, P) {
     case 'takeby': return G.ownAt && (g.bases || [g.base]).every(b => G.ownAt[b] != null && G.ownAt[b] <= g.v) ? { s: 'ok', n: 'taken' } : G.t > g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: fmt(g.v - G.t) + ' left' };      // 50.7.1 (WC's words)
     case 'netlost': { const k = G.nest ? G.nest.netLost : 0; return k >= g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${k} lost · under ${g.v}` }; }      // 50.7.1 (WC's words)
     case 'bases': return { s: P.bases >= g.v ? 'ok' : 'pending', n: `${P.bases}/${g.v}` };
+    case 'icelost': { const k = G.ice ? G.ice.lost[PLAYER] : 0; return k >= g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${k} lost · under ${g.v}` }; }      // 50.7.15 (netlost's words)
+    case 'kos': { const k = G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : 0; return k >= g.v ? { s: 'ok', n: '' } : { s: 'pending', n: `${k}/${g.v}` }; }      // 50.7.15
     case 'ko': return G.teams.some(T => T.i !== PLAYER && T.active && !T.alive) ? { s: 'ok', n: '' } : { s: 'pending', n: '' };
     case 'truceko': { const T = G.truce; if (!T || T.end == null) return { s: 'pending', n: '' }; if (starMet(g)) return { s: 'ok', n: '' }; const left = T.end + g.v - G.t; return left < 0 ? { s: 'fail', n: 'missed' } : { s: 'pending', n: fmt(left) + ' left' }; }      // 50.7.8: Truce's star 3 (it showed open until the match ended)
     case 'hillcap': { let h = 0; for (const T of G.teams) if (T.i !== PLAYER && T.active) h = Math.max(h, T.hill); return h >= g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${Math.floor(h)}/${g.v} s` }; }
@@ -13877,6 +14101,7 @@ function renderInfo() {
     (blind ? `<div class="il">Out of sight. Showing what you last saw.</div>` :
       `<div class="ib"><i style="width:${Math.round(100 * hp / maxHp)}%;background:${col}"></i></div>` +
       `<div class="il">Health ${Math.round(hp)} / ${maxHp} &middot; Defenders ${def}</div>`) +
+    (G.ice && !S && G.ice.of[n.id] >= 0 ? (f => `<div class="il">Ice ${f.w} of ${Math.max(0, Math.floor(f.lim))}${f.crackT != null ? ' &middot; cracking' : f.cracks ? ' &middot; cracked' : ''}</div>`)(G.ice.floes[G.ice.of[n.id]]) : G.ice && !S ? `<div class="il">Solid ground</div>` : '') +      // 50.7.15: Thin Ice: the floe's weight and limit (DC's words)
     (sp ? `<div>${sp.text}</div>` : '') + (n.crown ? `<div>${G.crown2 >= 0 ? 'Hold both crowns' : 'Hold the crown'} for ${kothGoal(PLAYER)} seconds in total to win.${G.kothRival ? ` Rivals need ${G.kothRival}.` : ''}</div>` : '');
 }
 function positionInfo() {
@@ -13940,7 +14165,7 @@ function xlOwners() { return G.nodes.map(n => n.owner === NEUTRAL ? '-' : n.owne
 function xlNew() {
   XL.g = G; XL.lastSnap = -999; XL.saved = performance.now();
   XL.log = {
-    build: 'Build 50.7.14 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
+    build: 'Build 50.7.15 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
     view: [innerWidth, innerHeight, devicePixelRatio], quality: quality, qualFix: qualFix,
     opts: window.__xlOpts || null, seed: G.seed, size: G.sizeName, diff: G.diffName, shape: G.shape, mods: G.mods,
     teams: G.teams.map(T => ({ i: T.i, active: !!T.active, style: T.style && T.style.name })),
@@ -13974,7 +14199,7 @@ function xlTick() {
 function xlSave() { XL.saved = performance.now(); try { if (XL.log) localStorage.setItem('ice-xlog-cur', JSON.stringify(XL.log)); } catch (_) {} }
 function xlFinish() {
   if (watching || !XL.log || XL.g !== G) return;
-  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
+  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
   xlSave();
 }
 function xlPre(n, from) {
@@ -15149,4 +15374,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.7.14, from source sha256 9257c27eacd43bb0 -->
+<!-- Aiced build 50.7.15, from source sha256 9e3cf8b4e1f21a08 -->

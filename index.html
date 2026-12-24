@@ -1240,11 +1240,11 @@ const SCENARIOS = [
     rule: "Three bridges are the only way across the river. Whoever holds a bridge's key can cross it, and nobody else can.",      // final (WC, Dec 24: the draft word for word, at the wrap)
     objective: { type: 'conquest', text: 'Take every base' },
     stars: [{ k: "time", v: 300, t: "Take every base in under 5:00" }, { k: "openhome", base: 9, doors: [[17, 15], [16, 13]], t: "Take {R}'s home while {R} can still cross a bridge" }, { k: "noloss", t: "Win without losing a base" }] },      // 50.7.13: A from the sims (median win x1.25); 50.7.14: B no longer a clock (Henry: one clock star a level): Red's home taken while a door is open to Red
-  // 50.7.15: Tier 3's final level, Thin Ice (AC's spec; Henry picked the concept Dec 24). Text: DC's placeholders until WC's draft (rule DRAFT until the level wraps).
-  { id: 'thin', tier: 3, name: "Thin Ice", desc: "The lake won't hold everyone.",
+  // 50.7.15: Tier 3's final level, Thin Ice (AC's spec; Henry picked the concept Dec 24). Text: WC's sealed draft (Dec 24; every line DRAFT until the level wraps).
+  { id: 'thin', tier: 3, name: "Thin Ice", desc: "The lake is melting, and it won't hold everyone.", card: "The lake won't hold everyone.",
     size: 'small', teams: 4, active: [0, 1, 2, 3], shape: 'islands', map: 'thin', face: 'wide', diff: 'easy', seed: 9301, fair: true, mods: {}, specials: true, forcePair: 'rime',
     aiTune: THIN_AI, teamTune: { 1: THIN_RED, 2: THIN_GREEN, 3: THIN_YELLOW }, ice: { crack: 5, hold: 2 / 3, thaw: { from: 120, every: 10, part: 30 } },      // the ice rule's dials (iceNew)
-    rule: "The lake is thin ice. Put too many troops on a floe and it cracks, and if it's still too heavy when the cracks spread, it sinks with everything on it. The lake thaws as the match goes on.",      // DC's placeholder (WC's draft to come)
+    rule: "Every troop on the ice weighs on it, yours or not. Overload it and you have 5 seconds to get under its new, lower limit, or it sinks with everyone on it.",      // WC's draft (5 lines at 360 with the desc; 4-line fallback: the card line as desc)
     objective: { type: 'last', text: 'Be the last one standing' },
     stars: [{ k: "time", v: 360, t: "Be the last one standing in under 6:00" }, { k: "icelost", v: 10, t: "Lose fewer than 10 troops to the ice" }, { k: "kos", v: 2, t: "Knock out two rivals yourself" }] },      // A from the sims (reader's median win x1.25)
   // 50.6.0: the old Tier 3 and Tier 4 levels (Forge wars, Last stand; Blackout, Double crown, Fortress ring, Aftershock) retired here (Henry, Nov 5): written into the challenge toolbox's section 7; their engine parts stay. Tiers 3 and 4 are rebuilt from scratch in 50.7 and 50.8.
@@ -2802,8 +2802,9 @@ function aiSpend(team) {
 
 
 // ---- 50.7.15: Thin Ice (T3_M3). A floe is a plate of ice holding two or three bases; solid ground never sinks. A floe's weight is every troop standing
-// at its bases (any colour, neutral garrisons too; troops on a road don't count until they land). Over its limit it cracks for ice.crack s: back at
-// the limit or under in that time and it holds, its limit cut to ice.hold of itself for good; still over and it sinks: its bases go out of play
+// at its bases (any colour, neutral garrisons too; troops on a road don't count until they land). Over its limit it cracks for ice.crack s, and the
+// crack cuts its limit to ice.hold of itself at once, for good (AC: one crack, one target the card shows): under the new limit in that time and it
+// holds; still over and it sinks: its bases go out of play
 // (neutral, no roads, no garrison, gone from every total), every troop on them and every troop walking at one is lost, troops walking away go on.
 // The thaw: from thaw.from s, every thaw.every s, each floe's limit falls by 1/thaw.part of its start. Who knocked a colour out: whoever took its last
 // base, or the ice (ICE) when its last base sank.
@@ -2823,13 +2824,13 @@ function iceStep(dt) {
   for (let k = 0; k < F.length; k++) {
     const f = F[k]; if (f.sunk) continue;
     if (f.crackT == null) {
-      if (f.w > f.lim || f.lim <= 0) { f.crackT = 0; f.crackAt = G.t; f.crackW = f.w; G.fx.push({ k: 'crack', f: k, b: G.t }); G.log.push({ t: G.t, k: 'crack', f: f.id }); }
+      if (f.w > f.lim || f.lim <= 0) { f.crackT = 0; f.crackAt = G.t; f.crackW = f.w; f.lim *= I.hold; f.cracks++; G.fx.push({ k: 'crack', f: k, b: G.t }); G.log.push({ t: G.t, k: 'crack', f: f.id }); }
       continue;
     }
     f.crackT += dt; f.crackW = Math.max(f.crackW, f.w);
     if (f.w <= f.lim && f.lim > 0) {
       I.cracks.push([+f.crackAt.toFixed(1), f.id, f.crackW, +f.lim.toFixed(1), 'held']);
-      f.lim *= I.hold; f.cracks++; f.crackT = null; G.fx.push({ k: 'held', f: k, b: G.t });
+      f.crackT = null; G.fx.push({ k: 'held', f: k, b: G.t });
     } else if (f.crackT >= I.crack) { I.cracks.push([+f.crackAt.toFixed(1), f.id, f.crackW, +f.lim.toFixed(1), 'sank']); iceSink(k); }
   }
 }
@@ -9832,18 +9833,19 @@ function hud() {
     G.truce.told = true;
     if (G.t - G.truce.end < 3) { banner('THE TRUCE IS OVER', '#ffcd30'); toast('The truce is over. Every base is fair game.', '#ffcd30'); shake(8); truceCue(); }
   }
-  if (G.ice && !watching) {      // 50.7.15: Thin Ice: your floe cracking, a sink that took a base of yours or a rival's home, star B gone (DC's words, WC to check)
+  if (G.ice && !watching) {      // 50.7.15: Thin Ice: your floe cracking, a sink that took a base of yours or a rival's home, star B gone (WC's draft words, Dec 24); a rival the ice knocked out gets its own line in place of the home one
     const I = G.ice;
     for (const f of G.fx) {
       if (f.iceSeen || (f.k !== 'crack' && f.k !== 'sink')) continue; f.iceSeen = 1; if (G.t - f.b > 3) continue;
       const F = I.floes[f.f];
-      if (f.k === 'crack') { iceCue(0); if (F.bases.some(b => G.nodes[b].owner === PLAYER)) toast('Your ice is cracking. Lighten it, fast.', '#bfe6ff'); }
+      if (f.k === 'crack') { iceCue(0); if (F.bases.some(b => G.nodes[b].owner === PLAYER)) toast('Your ice is cracking, so get troops off it fast.', '#bfe6ff'); }
       else { iceCue(1); const S = I.sinks.find(x => x.f === F.id), mine = S ? S.owners.filter(o => o === PLAYER).length : 0, home = S ? S.owners.find((o, i) => o >= 0 && G.homes[o] === F.bases[i]) : undefined;
-        if (mine) { toast(home === PLAYER ? 'Your home went through the ice.' : mine > 1 ? 'The ice took ' + mine + ' of your bases.' : 'The ice took a base of yours.', '#bfe6ff'); shake(8); }
-        else if (home != null && home >= 0) { toast(TEAM_NAMES[home] + "'s home went through the ice.", TEAM_COLORS[home], home); shake(4); } else shake(3); }
+        if (mine) { toast(home === PLAYER ? "Your home went through the ice, but you're still in this." : mine > 1 ? 'The ice took ' + mine + ' of your bases.' : 'The ice took one of your bases.', '#bfe6ff'); shake(8); }
+        else if (home != null && home >= 0 && !I.kos.some(e => e[1] === home && e[2] === 'ice')) { toast(TEAM_NAMES[home] + "'s home went through the ice.", TEAM_COLORS[home], home); shake(4); } else shake(3); }
     }
     const sc = SCENARIOS.find(x => x.id === G.scenarioId), gB = sc && sc.stars.find(x => x.k === 'icelost');
-    if (gB && !I.toldB && I.lost[PLAYER] >= gB.v) { I.toldB = true; toast('The ice has taken ' + gB.v + ' of your troops. That star is gone.', '#ffcd30'); }
+    if (gB && !I.toldB && I.lost[PLAYER] >= gB.v) { I.toldB = true; toast('The ice has taken ' + gB.v + ' of your troops, and a star with them.', '#ffcd30'); }
+    for (I.koTold = I.koTold || 0; I.koTold < I.kos.length; I.koTold++) { const e = I.kos[I.koTold]; if (e[2] === 'ice' && e[1] !== PLAYER) toast('The ice knocked ' + TEAM_NAMES[e[1]] + " out, so that one isn't yours.", TEAM_COLORS[e[1]], e[1]); }
   }
   if (G.nest && G.nest.sent > 0 && !G.nest.told) { G.nest.told = true; toast('Neutral help is on the way.', NEUTRAL_COLOR); }      // 50.7.1: the first help of the match (WC)
   if (G.nest && G.nest.strikeT != null && !G.nest.toldS) { G.nest.toldS = true; if (!watching && G.t - G.nest.strikeT < 3) toast('The neighbors want it back.', NEUTRAL_COLOR); }      // 50.7.3: the first strike-back at a base you took, once a match (WC)
@@ -13463,7 +13465,7 @@ function goalState(g, P) {
     case 'netlost': { const k = G.nest ? G.nest.netLost : 0; return k >= g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${k} lost · under ${g.v}` }; }      // 50.7.1 (WC's words)
     case 'bases': return { s: P.bases >= g.v ? 'ok' : 'pending', n: `${P.bases}/${g.v}` };
     case 'icelost': { const k = G.ice ? G.ice.lost[PLAYER] : 0; return k >= g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${k} lost · under ${g.v}` }; }      // 50.7.15 (netlost's words)
-    case 'kos': { const k = G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : 0; return k >= g.v ? { s: 'ok', n: '' } : { s: 'pending', n: `${k}/${g.v}` }; }      // 50.7.15
+    case 'kos': { const k = G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : 0; return k >= g.v ? { s: 'ok', n: '' } : { s: 'pending', n: `${k} of ${g.v}` }; }      // 50.7.15
     case 'ko': return G.teams.some(T => T.i !== PLAYER && T.active && !T.alive) ? { s: 'ok', n: '' } : { s: 'pending', n: '' };
     case 'truceko': { const T = G.truce; if (!T || T.end == null) return { s: 'pending', n: '' }; if (starMet(g)) return { s: 'ok', n: '' }; const left = T.end + g.v - G.t; return left < 0 ? { s: 'fail', n: 'missed' } : { s: 'pending', n: fmt(left) + ' left' }; }      // 50.7.8: Truce's star 3 (it showed open until the match ended)
     case 'hillcap': { let h = 0; for (const T of G.teams) if (T.i !== PLAYER && T.active) h = Math.max(h, T.hill); return h >= g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${Math.floor(h)}/${g.v} s` }; }
@@ -15374,4 +15376,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.7.15, from source sha256 9e3cf8b4e1f21a08 -->
+<!-- Aiced build 50.7.15, from source sha256 eefc11f14dd63a43 -->

@@ -814,7 +814,7 @@ body:has(#menu.shopOn:not([hidden])) #hud { visibility: hidden; }     /* Styles 
       <p class="newhere" id="newHere" hidden>New here? Check <b>How to Play</b>.</p>
       <p class="qualnote" id="qualNote" hidden></p>
     </div>
-    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.7.15 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
+    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.7.16 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
     <div class="homeR">
       <button id="bPlay" class="primary big" data-go="scrPlay">Play</button>
       <button class="ghost big2 shopbtn" id="bShop" data-go="scrShop">Shop<i id="shopDot"></i></button>
@@ -1243,8 +1243,8 @@ const SCENARIOS = [
   // 50.7.15: Tier 3's final level, Thin Ice (AC's spec; Henry picked the concept Dec 24). Text: WC's sealed draft (Dec 24; every line DRAFT until the level wraps).
   { id: 'thin', tier: 3, name: "Thin Ice", desc: "The lake is melting, and it won't hold everyone.", card: "The lake won't hold everyone.",
     size: 'small', teams: 4, active: [0, 1, 2, 3], shape: 'islands', map: 'thin', face: 'wide', diff: 'easy', seed: 9301, fair: true, mods: {}, specials: true, forcePair: 'rime',
-    aiTune: THIN_AI, teamTune: { 1: THIN_RED, 2: THIN_GREEN, 3: THIN_YELLOW }, ice: { crack: 5, hold: 2 / 3, thaw: { from: 120, every: 10, part: 30 } },      // the ice rule's dials (iceNew)
-    rule: "Every troop on the ice weighs on it, yours or not. Overload it and you have 5 seconds to get under its new, lower limit, or it sinks with everyone on it.",      // WC's draft (5 lines at 360 with the desc; 4-line fallback: the card line as desc)
+    aiTune: THIN_AI, teamTune: { 1: THIN_RED, 2: THIN_GREEN, 3: THIN_YELLOW }, ice: { crack: 8, cut: 1 / 5, thaw: { from: 120, every: 10, part: 30 } },      // the ice rule's dials (iceNew); 50.7.16: crack 8 s, each crack cuts 1/5 of the start limit
+    rule: "Every troop on the ice weighs on it, yours or not. Overload it and you have 8 seconds to get under its new, lower limit, or it sinks with everyone on it.",      // WC's draft (5 lines at 360 with the desc; 4-line fallback: the card line as desc)
     objective: { type: 'last', text: 'Be the last one standing' },
     stars: [{ k: "time", v: 360, t: "Be the last one standing in under 6:00" }, { k: "icelost", v: 10, t: "Lose fewer than 10 troops to the ice" }, { k: "kos", v: 2, t: "Knock out two rivals yourself" }] },      // A from the sims (reader's median win x1.25)
   // 50.6.0: the old Tier 3 and Tier 4 levels (Forge wars, Last stand; Blackout, Double crown, Fortress ring, Aftershock) retired here (Henry, Nov 5): written into the challenge toolbox's section 7; their engine parts stay. Tiers 3 and 4 are rebuilt from scratch in 50.7 and 50.8.
@@ -2802,29 +2802,40 @@ function aiSpend(team) {
 
 
 // ---- 50.7.15: Thin Ice (T3_M3). A floe is a plate of ice holding two or three bases; solid ground never sinks. A floe's weight is every troop standing
-// at its bases (any colour, neutral garrisons too; troops on a road don't count until they land). Over its limit it cracks for ice.crack s, and the
-// crack cuts its limit to ice.hold of itself at once, for good (AC: one crack, one target the card shows): under the new limit in that time and it
-// holds; still over and it sinks: its bases go out of play
+// at its bases or walking on its plate (any colour, neutral garrisons too; 50.7.16: walkers on the plate weigh, Henry's call). Over its limit it
+// cracks for ice.crack s, and the crack cuts its limit by ice.cut of its start at once, for good (50.7.16: was 2/3 of what was left): under the new
+// limit in that time and it holds; still over and it sinks: its bases go out of play
 // (neutral, no roads, no garrison, gone from every total), every troop on them and every troop walking at one is lost, troops walking away go on.
 // The thaw: from thaw.from s, every thaw.every s, each floe's limit falls by 1/thaw.part of its start. Who knocked a colour out: whoever took its last
 // base, or the ice (ICE) when its last base sank.
 const ICE = -2;
 function iceNew(fixed, o) {
   const of = fixed.nodes.map(() => -1);
-  const floes = fixed.floes.map((f, k) => { for (const b of f.bases) of[b] = k; return { id: f.id, bases: f.bases.slice(), hull: f.hull, lim0: f.limit, lim: f.limit, w: 0, crackT: null, crackAt: null, crackW: 0, cracks: 0, sunk: false, sunkAt: null }; });
-  return Object.assign({ crack: 5, hold: 2 / 3, thaw: null }, o, { floes, of, lost: [0, 0, 0, 0, 0], cracks: [], sinks: [], kos: [], homeSunk: {}, thawN: 0, peak: {} });
+  const floes = fixed.floes.map((f, k) => { for (const b of f.bases) of[b] = k; const P = fixed.deco && fixed.deco.hulls ? fixed.deco.hulls[f.hull] : null; return { id: f.id, bases: f.bases.slice(), hull: f.hull, poly: P, box: P ? [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))] : null, lim0: f.limit, lim: f.limit, w: 0, crackT: null, crackAt: null, crackW: 0, cracks: 0, sunk: false, sunkAt: null }; });
+  return Object.assign({ crack: 5, cut: 1 / 5, thaw: null }, o, { floes, of, lost: [0, 0, 0, 0, 0], cracks: [], sinks: [], kos: [], homeSunk: {}, thawN: 0, peak: {} });
+}
+function iceOn(k, t) {      // 50.7.16: is troop t on floe k? standing at one of its bases, or walking inside its plate
+  const I = G.ice, f = I.floes[k]; if (f.sunk) return false;
+  if (!t.path.length) return I.of[t.home] === k;
+  const P = f.poly, B = f.box; if (!P || t.x < B[0] || t.x > B[2] || t.y < B[1] || t.y > B[3]) return false;
+  let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > t.y) !== (yj > t.y) && t.x < (xj - xi) * (t.y - yi) / (yj - yi) + xi) c = !c; }
+  return c;
+}
+function iceAt(t) {      // 50.7.16: the floe troop t is on (-1: solid ground, a road over water, or a sunk floe)
+  const I = G.ice; if (!t.path.length) { const k = I.of[t.home]; return k >= 0 && !I.floes[k].sunk ? k : -1; }
+  for (let k = 0; k < I.floes.length; k++) if (iceOn(k, t)) return k; return -1;
 }
 function iceStep(dt) {
   const I = G.ice, F = I.floes;
   for (const f of F) f.w = 0;
-  for (const t of G.troops) if (!t.path.length) { const k = I.of[t.home]; if (k >= 0) F[k].w++; }
+  for (const t of G.troops) { const k = iceAt(t); if (k >= 0) F[k].w++; }      // 50.7.16: walking on the plate weighs too
   for (const f of F) if (!f.sunk && f.bases.some(b => G.nodes[b].owner === PLAYER) && f.w > (I.peak[f.id] || 0)) I.peak[f.id] = f.w;      // the Logger's weightPeak: a floe's heaviest moment while you hold a base on it
   const TH = I.thaw;
   if (TH && G.t >= TH.from) { const k = Math.floor((G.t - TH.from) / TH.every) + 1; while (I.thawN < k) { I.thawN++; for (const f of F) if (!f.sunk) f.lim = Math.max(0, f.lim - f.lim0 / TH.part); } }
   for (let k = 0; k < F.length; k++) {
     const f = F[k]; if (f.sunk) continue;
     if (f.crackT == null) {
-      if (f.w > f.lim || f.lim <= 0) { f.crackT = 0; f.crackAt = G.t; f.crackW = f.w; f.lim *= I.hold; f.cracks++; G.fx.push({ k: 'crack', f: k, b: G.t }); G.log.push({ t: G.t, k: 'crack', f: f.id }); }
+      if (f.w > f.lim || f.lim <= 0) { f.crackT = 0; f.crackAt = G.t; f.crackW = f.w; f.lim = Math.max(0, f.lim - f.lim0 * I.cut); f.cracks++; G.fx.push({ k: 'crack', f: k, b: G.t }); G.log.push({ t: G.t, k: 'crack', f: f.id }); }
       continue;
     }
     f.crackT += dt; f.crackW = Math.max(f.crackW, f.w);
@@ -2850,9 +2861,12 @@ function iceSink(k) {
   }
   G.edges = G.edges.filter(([a, b]) => !S.has(a) && !S.has(b));
   for (const key of [...G.bridges]) { const [a, b] = key.split('-').map(Number); if (S.has(a) || S.has(b)) G.bridges.delete(key); }
-  let w = 0;
-  for (const t of G.troops) {
-    if (t.path.length ? S.has(t.path[0]) : S.has(t.home)) {      // on a sunk base, or walking at one: lost
+  let w = 0; f.sunk = false;      // (iceOn reads the plate as it was)
+  const onIce = G.troops.map(t => iceOn(k, t)); f.sunk = true;
+  for (let ti = 0; ti < G.troops.length; ti++) {
+    const t = G.troops[ti];
+    if (t.path.length && !onIce[ti] && S.has(t.path[0])) { if (S.has(t.home) || G.nodes[t.home].sunk) onIce[ti] = true; else t.path = [t.home]; }      // 50.7.16: walking at it from off the ice: turns back (lost if there's nowhere to go back to)
+    if (onIce[ti]) {      // 50.7.16: on the ice when it goes, standing or walking: lost
       lost[t.team + 1]++; if (t.team >= 0) { G.teams[t.team].lost++; I.lost[t.team]++; }
       t.dead = true; if (G.fx.length < 400) G.fx.push({ k: 'pop', x: t.x, y: t.y, c: t.team, b: G.t, by: ICE, hx: 0, hy: 0 });
       continue;
@@ -2902,10 +2916,12 @@ function iceThink(team) {      // a Thin Ice rival's terms, each think: refuge (
   if (D.refuge && hf && !hf.sunk && hf.crackT != null && T.refugeAt !== hf.crackAt) { T.refugeAt = hf.crackAt; const v = iceSolidNear(G.homes[team]); if (v >= 0) { T.refuge = { v, until: G.t + D.refuge.secs }; G.log.push({ t: G.t, k: 'refuge', a: team, b: v }); } }
   if (T.refuge && G.t >= T.refuge.until) T.refuge = null;
   for (let k = 0; k < I.floes.length; k++) {
-    const f = I.floes[k]; if (f.sunk || f.w <= (f.crackT != null ? f.lim * IT.keep : f.lim * IT.pre)) continue;
+    const f = I.floes[k]; if (f.sunk) continue;
+    let off = 0; for (const t of G.troops) if (t.team === team && t.path.length && iceOn(k, t) && I.of[t.path[t.path.length - 1]] !== k) off++;      // 50.7.16: its own troops walking off still weigh until they're off: already leaving
+    if (f.w - off <= (f.crackT != null ? f.lim * IT.keep : f.lim * IT.pre)) continue;
     const on = t => !t.path.length && I.of[t.home] === k && nodes[t.home].owner === team;
     let have = 0; for (const t of G.troops) if (t.team === team && on(t)) have++;
-    const n = Math.min(have, Math.ceil(f.w - f.lim * IT.keep)); if (n <= 0) continue;
+    const n = Math.min(have, Math.ceil(f.w - off - f.lim * IT.keep)); if (n <= 0) continue;
     const dest = iceDest(team, k, n); if (dest < 0) continue;
     command(team, dest, 1, on, Infinity, n);
   }
@@ -5048,10 +5064,25 @@ const gateCol = h => h >= 0 ? markCol(colorOf(h)) : gateInk();
 const gateHeld = () => infoNode && G.gates ? G.gates.list.find(g => g.lever === infoNode.id) : null;      // a lever's card is open (press and hold, on the brief's map or in a match): its gate lights
 // 50.7.15: Thin Ice's floes (a general slot; drawn in every look, Rime's colours in Rime). The plate outlines are the map's own hulls (deco), so the
 // land underneath stays as each look draws it; this lays the ice's state over it: frost from 75% of the limit, cracks while it cracks (and after it
-// held), and a sunk floe as open water after it breaks up.
-const ICED = { g: null, cr: [] };
+// held), and a sunk floe as open water after it breaks up. 50.7.16: the floe's weight / limit from 75% full; a new crack carries on from the old ones.
+const ICED = { g: null, cr: [], lab: [], sh: [], last: [] };      // 50.7.16: lab (where each floe's number sits), sh (how far its held cracks reached), last (this crack so far)
+function iceLabelAt(k, f, h) {      // 50.7.16: where a floe's weight/limit sits: inside its plate, as far as it can get from its bases and roads (cached)
+  if (ICED.lab[k]) return ICED.lab[k];
+  const B = f.bases.map(b => G.nodes[b]), R = G.edges.filter(([a, b]) => f.bases.includes(a) || f.bases.includes(b)).map(([a, b]) => [G.nodes[a], G.nodes[b]]);
+  const inside = (x, y) => { let c = false; for (let i = 0, j = h.length - 1; i < h.length; j = i++) { const [xi, yi] = h[i], [xj, yj] = h[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const segD = (x, y, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l2)); return Math.hypot(x - a.x - u * dx, y - a.y - u * dy); };
+  const edgeD = (x, y) => { let m = Infinity; for (let i = 0, j = h.length - 1; i < h.length; j = i++) m = Math.min(m, segD(x, y, { x: h[j][0], y: h[j][1] }, { x: h[i][0], y: h[i][1] })); return m; };
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of h) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  let best = null, bs = -1;
+  for (let y = y0 + 6; y < y1; y += 8) for (let x = x0 + 6; x < x1; x += 8) {
+    if (!inside(x, y)) continue;
+    let sc = Math.min(edgeD(x, y) * 1.4, ...B.map(n => Math.hypot(n.x - x, n.y - y) - 26), ...R.map(([a, b]) => segD(x, y, a, b) * 1.6));
+    if (sc > bs) { bs = sc; best = { x, y }; }
+  }
+  return (ICED.lab[k] = best || { x: (x0 + x1) / 2, y: (y0 + y1) / 2 });
+}
 function iceCracks(k, hull) {      // a floe's cracks, the same every frame: lines from points on its edge in toward the middle, kinked
-  if (ICED.g !== G) { ICED.g = G; ICED.cr = []; }
+  if (ICED.g !== G) { ICED.g = G; ICED.cr = []; ICED.lab = []; ICED.sh = []; ICED.last = []; }
   if (ICED.cr[k]) return ICED.cr[k];
   let s = (k + 1) * 2654435761 >>> 0; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   let cx = 0, cy = 0; for (const [x, y] of hull) { cx += x; cy += y; } cx /= hull.length; cy /= hull.length;
@@ -5095,10 +5126,23 @@ function drawIce(now) {
       const a = Math.min(1, 0.3 + (r - 0.75) * 2.4) * (HC ? 1 : 0.8);
       ctx.strokeStyle = `rgba(${ink},${a})`; ctx.lineWidth = Math.max(1.2, 1.1 * k1) * (HC ? 1.5 : 1); path(1, C.cx, C.cy); ctx.stroke();
     }
-    if (f.crackT != null) {      // cracking: the cracks spread over the crack time, pulsing
-      const p = Math.min(1, f.crackT / I.crack), pu = reduceMotion ? 1 : 0.7 + 0.3 * Math.sin(now * 14);
-      strokeCracks(p, 0.95 * pu, Math.max(1.6, 1.5 * k1) * (HC ? 1.4 : 1));
-    } else if (f.cracks) strokeCracks(1, HC ? 0.7 : 0.45, Math.max(1, 0.9 * k1));      // it cracked and held: the cracks stay
+    const sh = ICED.sh[k] != null ? ICED.sh[k] : f.cracks > 1 ? Math.min(0.9, 0.3 * (f.cracks - 1)) : 0;      // 50.7.16: how far the held cracks reached (after a resume: from the count)
+    if (f.crackT != null) {      // cracking: the cracks spread on from where the last ones stopped, over the crack time, pulsing
+      const p = Math.min(1, f.crackT / I.crack), e = sh + (1 - sh) * p, pu = reduceMotion ? 1 : 0.7 + 0.3 * Math.sin(now * 14); ICED.last[k] = e;
+      if (sh > 0) strokeCracks(sh, HC ? 0.7 : 0.45, Math.max(1, 0.9 * k1));
+      strokeCracks(e, 0.95 * pu, Math.max(1.6, 1.5 * k1) * (HC ? 1.4 : 1));
+    } else if (f.cracks) {      // it cracked and held: the cracks stay as far as they got
+      if (ICED.last[k] != null) { ICED.sh[k] = ICED.last[k]; ICED.last[k] = null; }
+      strokeCracks(ICED.sh[k] != null ? ICED.sh[k] : Math.min(1, 0.3 * f.cracks), HC ? 0.7 : 0.45, Math.max(1, 0.9 * k1));
+    }
+    if (r >= 0.75 || f.crackT != null) {      // 50.7.16: the floe's number, weight / limit, from 75% full and all through a crack
+      const L = iceLabelAt(k, f, h), fs = Math.round(17 * (HC ? 1.15 : 1)), lim = Math.max(0, Math.floor(f.lim)), txt = f.w + ' / ' + lim, hot = f.crackT != null || f.w > lim;
+      ctx.save(); ctx.translate(L.x, L.y); ctx.scale(k1, k1);
+      ctx.font = `700 ${fs}px 'Chakra Petch', system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4; ctx.strokeStyle = isInk() || isSand() ? 'rgba(250,246,236,0.92)' : 'rgba(2,6,12,0.9)'; ctx.strokeText(txt, 0, 0);
+      ctx.fillStyle = hot ? (isInk() || isSand() ? '#9a1c12' : '#ffd166') : `rgba(${ink},0.95)`; ctx.fillText(txt, 0, 0);
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -9843,6 +9887,7 @@ function hud() {
         if (mine) { toast(home === PLAYER ? "Your home went through the ice, but you're still in this." : mine > 1 ? 'The ice took ' + mine + ' of your bases.' : 'The ice took one of your bases.', '#bfe6ff'); shake(8); }
         else if (home != null && home >= 0 && !I.kos.some(e => e[1] === home && e[2] === 'ice')) { toast(TEAM_NAMES[home] + "'s home went through the ice.", TEAM_COLORS[home], home); shake(4); } else shake(3); }
     }
+    if (!I.toldHold && I.floes.some(f => !f.sunk && f.lim > 0 && f.w >= f.lim * 0.75 && f.bases.some(b => G.nodes[b].owner === PLAYER)) && !I.floes.some(f => f.crackT != null && f.bases.some(b => G.nodes[b].owner === PLAYER))) { I.toldHold = true; toast('Press and hold a base to see how much its ice can take.', '#bfe6ff'); }      // 50.7.16: once a match, the first time ice you hold frosts (Henry: nudge hold-to-see once; DC's words, WC to write); never over a crack's own toast
     const sc = SCENARIOS.find(x => x.id === G.scenarioId), gB = sc && sc.stars.find(x => x.k === 'icelost');
     if (gB && !I.toldB && I.lost[PLAYER] >= gB.v) { I.toldB = true; toast('The ice has taken ' + gB.v + ' of your troops, and a star with them.', '#ffcd30'); }
     for (I.koTold = I.koTold || 0; I.koTold < I.kos.length; I.koTold++) { const e = I.kos[I.koTold]; if (e[2] === 'ice' && e[1] !== PLAYER) toast('The ice knocked ' + TEAM_NAMES[e[1]] + " out, so that one isn't yours.", TEAM_COLORS[e[1]], e[1]); }
@@ -14167,7 +14212,7 @@ function xlOwners() { return G.nodes.map(n => n.owner === NEUTRAL ? '-' : n.owne
 function xlNew() {
   XL.g = G; XL.lastSnap = -999; XL.saved = performance.now();
   XL.log = {
-    build: 'Build 50.7.15 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
+    build: 'Build 50.7.16 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
     view: [innerWidth, innerHeight, devicePixelRatio], quality: quality, qualFix: qualFix,
     opts: window.__xlOpts || null, seed: G.seed, size: G.sizeName, diff: G.diffName, shape: G.shape, mods: G.mods,
     teams: G.teams.map(T => ({ i: T.i, active: !!T.active, style: T.style && T.style.name })),
@@ -15376,4 +15421,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.7.15, from source sha256 eefc11f14dd63a43 -->
+<!-- Aiced build 50.7.16, from source sha256 c1f0d3132296122b -->

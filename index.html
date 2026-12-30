@@ -1259,13 +1259,13 @@ const SCENARIOS = [
     rule: "Hold it to bank time, and the first to 90 seconds wins. After 30 seconds banked, it moves to the hollow crown, set far from the leader. A knocked-out rival's time goes to whoever didn't knock it out.",      // WC's first-contact draft (Dec 30, T4_Sealed\T4_M10_TEXT_SEALED.md): 5 lines at 360
     objective: { type: 'crown', text: 'Bank 90 seconds on the crown' },
     stars: [{ k: "time", v: 330, t: "Win in under 5:30" }, { k: "nokoyou", t: "Win without knocking out a rival yourself" }, { k: "alljumps", t: "Move the crown yourself every time" }] },      // A from the sims (reader's median win x1.2)
-  // 50.8.2: Tier 4's second level, Supply Lines (AC's spec, draft 1: Lifelines with a drain). Text: DC's placeholders until WC's sealed draft.
-  { id: 'supply4', tier: 4, name: "Supply Lines", desc: "A base only pays while the road home holds.",
+  // 50.8.2: Tier 4's second level, Supply Lines (AC's spec, draft 1: Lifelines with a drain). Text: WC's first-contact draft.
+  { id: 'supply4', tier: 4, name: "Supply Lines", desc: "Every base needs a road home.",
     size: 'small', teams: 2, active: [0, 1], shape: 'islands', map: 'supply4', face: 'wide', diff: 'easy', seed: 9402, fair: true, mods: {}, specials: false,
     aiTune: SUPPLY4_AI, teamTune: { 1: SUPPLY4_RED }, supply: { drain: 2 },      // the supply rule's dials (supplyNew): troops a second lost while over the limit
-    rule: "Your army limit counts only bases joined to your home by a road of your own bases. Over the limit, your army shrinks by 2 troops a second. Lose your home and nothing is joined.",      // DC's placeholder (WC's draft to come)
+    rule: "Only bases joined to home through your own bases count toward your army limit. Over it, your bases lose 2 troops a second, cut-off ones first. Lose your home and nothing is joined.",      // WC's first-contact draft (Dec 30, T4_Sealed\T4_M11_TEXT_SEALED.md): 5 lines at 360
     objective: { type: 'conquest', text: 'Take every base' },
-    stars: [{ k: "time", v: 360, t: "Take every base in under 6:00" }, { k: "cutmax", v: 3, t: "Never have more than 3 of your bases cut off" }, { k: "cutdeep", v: 5, t: "Cut off 5 of {R}'s bases at once" }] },      // A from the sims (reader's median win x1.2)
+    stars: [{ k: "time", v: 360, t: "Take every base in under 6:00" }, { k: "cutmax", v: 3, t: "Never have more than 3 of your bases cut off at once" }, { k: "cutdeep", v: 5, t: "Cut off 5 of {R}'s bases at once" }] },      // A from the sims (reader's median win x1.2)
   // 50.6.0: the old Tier 3 and Tier 4 levels (Forge wars, Last stand; Blackout, Double crown, Fortress ring, Aftershock) retired here (Henry, Nov 5): written into the challenge toolbox's section 7; their engine parts stay. Tiers 3 and 4 are rebuilt from scratch in 50.7 and 50.8.
 ];
 // ---- Practice lessons (How to play). 50.4.2: one lesson, the guided match, rebuilt (spec GUIDED_MATCH_SPEC_50.4.md, text GUIDED_MATCH_TEXT_FINAL.md).
@@ -10106,13 +10106,14 @@ function hud() {
     G.truce.told = true;
     if (G.t - G.truce.end < 3) { banner('THE TRUCE IS OVER', '#ffcd30'); toast('The truce is over. Every base is fair game.', '#ffcd30'); shake(8); truceCue(); }
   }
-  if (G.supply && !watching) {      // 50.8.2: Supply Lines: a cut (yours, the rival's), and star B lost (DC's words, WC to check)
+  if (G.supply && !watching) {      // 50.8.2: Supply Lines: a cut (yours, the rival's), and star B lost (WC's words, Dec 30)
     const S = G.supply, sc = SCENARIOS.find(x => x.id === G.scenarioId), gs = sc ? sc.stars : [], cm = gs.find(x => x.k === 'cutmax');
     for (const f of G.fx) {
       if (f.k !== 'cut' || f.sSeen) continue; f.sSeen = 1; if (G.t - f.b > 3) continue;
-      if (f.team === PLAYER) { const lost = cm && !S.toldB && S.peak[PLAYER] > cm.v; if (lost) S.toldB = true;
-        toast((f.n === 1 ? '1 of your bases is cut off.' : `${f.n} of your bases are cut off.`) + (lost ? ' A star went with it.' : ''), lost ? '#ffcd30' : TEAM_COLORS[PLAYER], PLAYER); }
-      else toast(`${f.n} of ${TEAM_NAMES[f.team]}'s ${f.n === 1 ? 'bases is' : 'bases are'} cut off.`, TEAM_COLORS[f.team], f.team);
+      if (f.team === PLAYER) { const lost = cm && !S.toldB && S.peak[PLAYER] > cm.v, first = !S.told1; if (lost) S.toldB = true; S.told1 = true;      // WC's lines, Dec 30
+        const home = G.nodes[G.homes[PLAYER]].owner !== PLAYER, n = f.n === 1 ? 'One of your bases is' : `${f.n} of your bases are`;
+        toast(home ? 'Your home is gone, so none of your bases are joined.' + (lost ? ' A star went with it.' : '') : lost ? `${n} cut off, and a star went with it.` : first ? `${n} cut off, and your army limit fell with them.` : `${n} cut off.`, lost ? '#ffcd30' : TEAM_COLORS[PLAYER], PLAYER); }
+      else toast(f.n === 1 ? `One of ${TEAM_NAMES[f.team]}'s bases is cut off.` : `${f.n} of ${TEAM_NAMES[f.team]}'s bases are cut off.`, TEAM_COLORS[f.team], f.team);
     }
   }
   if (G.wander && !watching) {      // 50.8.1: Wandering Crown: who moved the crown (the first time, what the hollow crown is), and a star lost (DC's words, WC to check)
@@ -14419,7 +14420,7 @@ function renderInfo() {
     (G.ice && !S && G.ice.of[n.id] >= 0 ? (f => `<div class="il">Ice ${f.w} of ${Math.max(0, Math.floor(f.lim))}${f.crackT != null ? ' &middot; cracking' : f.cracks ? ' &middot; cracked' : ''}</div>`)(G.ice.floes[G.ice.of[n.id]]) : G.ice && !S ? `<div class="il">Solid ground</div>` : '') +      // 50.7.15: Thin Ice: the floe's weight and limit (DC's words)
     (sp ? `<div>${sp.text}</div>` : '') + (n.crown ? `<div>${G.crown2 >= 0 ? 'Hold both crowns' : 'Hold the crown'} for ${kothGoal(PLAYER)} seconds in total to win.${G.kothRival ? ` Rivals need ${G.kothRival}.` : ''}${G.wander ? ` It moves once someone banks ${G.wander.stint} seconds here.` : ''}</div>` : '') +
     (G.wander && n.id === G.wander.next && !n.crown ? `<div>The crown moves here next.</div>` : '') +
-    (G.supply && n.owner >= 0 && !n.sup ? `<div>Cut off from ${n.owner === PLAYER ? 'your' : TEAM_NAMES[n.owner] + "'s"} home: it doesn't grow or count toward the army limit.</div>` : '');      // 50.8.2 (DC's words)      // 50.8.1: Wandering Crown (DC's words)
+    (G.supply && n.owner >= 0 && !n.sup ? `<div>${n.owner === PLAYER ? 'Cut off from home, so it doesn\'t grow or count toward your army limit.' : 'Cut off from ' + TEAM_NAMES[n.owner] + '\'s home, so it doesn\'t grow or count toward its army limit.'}</div>` : '');      // 50.8.2 (WC's words)      // 50.8.1: Wandering Crown (DC's words)
 }
 function positionInfo() {
   const el = $('info'), p = infoPv && !brOn() ? pvPt(infoNode) : toScreen(infoNode.x, infoNode.y), w = 232 * hudZ, h = (el.offsetHeight || 90) * hudZ;          // 50.2.3: the card is zoomed with the HUD
@@ -15691,4 +15692,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.8.2, from source sha256 bec99edce4cf534a -->
+<!-- Aiced build 50.8.2, from source sha256 46287751f784eb60 -->

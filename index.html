@@ -814,7 +814,7 @@ body:has(#menu.shopOn:not([hidden])) #hud { visibility: hidden; }     /* Styles 
       <p class="newhere" id="newHere" hidden>New here? Check <b>How to Play</b>.</p>
       <p class="qualnote" id="qualNote" hidden></p>
     </div>
-    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.7.16 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
+    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.8.1 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
     <div class="homeR">
       <button id="bPlay" class="primary big" data-go="scrPlay">Play</button>
       <button class="ghost big2 shopbtn" id="bShop" data-go="scrShop">Shop<i id="shopDot"></i></button>
@@ -1189,6 +1189,9 @@ const THIN_AI = { ice: { pre: 0.85, keep: 0.7, cracked: 0.6 }, refuge: { bonus: 
 const THIN_RED = { smart: 1, spawn: 1, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6 };      // the neighbour (AC's spec)
 const THIN_YELLOW = { smart: 1, spawn: 1, margin: 1.5, frac: 0.75, interval: [2, 3.5], firstThink: 8 };      // the squeezed one
 const THIN_GREEN = { smart: 1, spawn: 1.15, margin: 1.6, frac: 0.8, interval: [2.5, 4], firstThink: 8 };      // the far one
+const CROWN4_AI = { wander: { after: 20, ahead: 2.6, leader: 1.4, stage: 0.5 } };      // 50.8.1: T4_M1 (Wandering Crown): every rival's crown terms (wanderThink, aiThink): once anyone's stint passes after s the next spot scores +ahead (and is reinforced, stage of the army near it, once a period, if it holds it); the crown scores +leader while its holder leads overall
+const CROWN4_RED = { smart: 1, spawn: 1.1, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6, crownMargin: 1.0, crownFrac: 1 };      // AC's spec: the harder dial for first contact, Hot Seat's crown boldness
+const CROWN4_YELLOW = { smart: 1, spawn: 1.1, margin: 1.4, frac: 0.8, interval: [2, 3.5], firstThink: 6, crownMargin: 1.0, crownFrac: 1 };
 const KEYS_RED = { smart: 1, spawn: 1, margin: 1.4, frac: 0.8, interval: [2, 3.5], firstThink: 8, gate: { lever: 1.0, behind: 0.25, toward: 0.6, def: 0.8 } };      // 50.7.10: T3_M2's rival (the level that replaced Follow the Leader): M7's rival with an early first think; gate: its lever terms (aiThink)
 const LOADED_AI = { smart: 1, spawn: 0.3, margin: 2.6, interval: [6, 9] };         // T1_M3's rival (50.0.9, Bases Loaded): punishes an empty base next to it (smart 1), slow to build and patient, so sending everything down one road costs bases but a newcomer can still win
 const BACK_BLUE = D => Object.assign({}, DIFF.normal, D.truce ? { truce: D.truce } : {}, D.ice ? { ice: D.ice, refuge: D.refuge } : {});      // 50.7.15: and Thin Ice's ice terms      // 50.6.1: blue's AI in a level's backdrop (behind its brief): Normal, plus the level's truce grab numbers; never the rival's own dials
@@ -1247,6 +1250,13 @@ const SCENARIOS = [
     rule: "Every troop on the ice weighs on it, yours or not. Overload it and you have 8 seconds to get under its new, lower limit, or it sinks with everyone on it.",      // WC's draft (5 lines at 360 with the desc; 4-line fallback: the card line as desc)
     objective: { type: 'last', text: 'Be the last one standing' },
     stars: [{ k: "time", v: 360, t: "Be the last one standing in under 6:00" }, { k: "icelost", v: 10, t: "Lose fewer than 10 troops to the ice" }, { k: "kos", v: 2, t: "Knock out two rivals yourself" }] },      // A from the sims (reader's median win x1.25)
+  // 50.8.1: Tier 4's first level, Wandering Crown (AC's spec, draft 1; Henry's Oct 20 crown rule). Text: DC's placeholders until WC's sealed draft.
+  { id: 'crown4', tier: 4, name: "Wandering Crown", desc: "The crown won't stay put.",
+    size: 'small', teams: 3, active: [0, 1, 3], shape: 'islands', map: 'crown4', face: 'wide', diff: 'easy', seed: 9401, fair: true, mods: { koth: true }, kothTarget: 90, specials: false,
+    aiTune: CROWN4_AI, teamTune: { 1: CROWN4_RED, 3: CROWN4_YELLOW }, wander: { stint: 30, first: 14, heir: 'other' },      // the wander rule's dials (wanderNew): a jump at 30 s banked since the last one; the first next spot K3
+    rule: "Hold the crown to bank time. Every 30 seconds banked, it moves to the hollow crown, picked far from whoever leads. First to 90 seconds wins. When a colour is knocked out, its time goes to the colour that didn't do it.",      // DC's placeholder (WC's draft to come)
+    objective: { type: 'crown', text: 'Bank 90 seconds on the crown' },
+    stars: [{ k: "time", v: 330, t: "Win in under 5:30" }, { k: "nokoyou", t: "Win without knocking out a rival yourself" }, { k: "alljumps", t: "Make every crown move yourself" }] },      // A from the sims (reader's median win x1.2)
   // 50.6.0: the old Tier 3 and Tier 4 levels (Forge wars, Last stand; Blackout, Double crown, Fortress ring, Aftershock) retired here (Henry, Nov 5): written into the challenge toolbox's section 7; their engine parts stay. Tiers 3 and 4 are rebuilt from scratch in 50.7 and 50.8.
 ];
 // ---- Practice lessons (How to play). 50.4.2: one lesson, the guided match, rebuilt (spec GUIDED_MATCH_SPEC_50.4.md, text GUIDED_MATCH_TEXT_FINAL.md).
@@ -1293,7 +1303,7 @@ function scenarioOpts(id) {
   const c = SCENARIOS.find(x => x.id === id); if (!c) return {};
   return { scenarioId: c.id, map: c.map, size: c.size, teams: c.teams, shape: c.shape, diff: c.diff, seed: c.seed, mods: c.mods, specials: c.specials,
     specialKinds: c.specialKinds, surround: c.surround, playerTroops: c.playerTroops, fair: c.fair, persona: c.persona, objective: c.objective, stars: c.stars,
-    aiTune: c.aiTune, hpMul: c.hpMul, fogScale: c.fogScale, quake: c.quake, crowns: c.crowns, kothTarget: c.kothTarget, kothRival: c.kothRival, oneArmy: c.oneArmy, truce: c.truce, active: c.active, teamTune: c.teamTune, pact: c.pact, hunt: c.hunt, nest: c.nest, echo: c.echo, gates: c.gates, ice: c.ice };
+    aiTune: c.aiTune, hpMul: c.hpMul, fogScale: c.fogScale, quake: c.quake, crowns: c.crowns, kothTarget: c.kothTarget, kothRival: c.kothRival, oneArmy: c.oneArmy, truce: c.truce, active: c.active, teamTune: c.teamTune, pact: c.pact, hunt: c.hunt, nest: c.nest, echo: c.echo, gates: c.gates, ice: c.ice, wander: c.wander };
 }
 function starMet(g) {
   const P = G.teams[PLAYER];
@@ -1311,6 +1321,9 @@ function starMet(g) {
     case 'bases': return P.bases >= g.v;
     case 'icelost': return !!G.ice && G.ice.lost[PLAYER] < g.v;      // 50.7.15: fewer than g.v of your troops lost to the ice
     case 'kos': return !!G.ice && G.ice.kos.filter(e => e[2] === PLAYER).length >= g.v;      // 50.7.15: at least g.v colours knocked out by you (not by the ice)
+    case 'allalive': return !G.log.some(e => e.k === 'out' && e.b !== PLAYER);      // 50.8.1: no rival knocked out, by anyone
+    case 'nokoyou': return !G.log.some(e => e.k === 'out' && e.b !== PLAYER && e.a === PLAYER);      // 50.8.1: no rival knocked out by you
+    case 'alljumps': return !!G.wander && G.wander.jumps.every(j => j[3] === PLAYER);      // 50.8.1: every crown jump yours
     case 'ko': return G.teams.some(T => T.i !== PLAYER && T.active && !T.alive);
     case 'truceko': return !!G.truce && G.truce.end != null && G.log.some(e => e.k === 'out' && e.b !== PLAYER && e.a === PLAYER && e.t <= G.truce.end + g.v);   // 50.5.5: you took a rival's last base within v s of the truce ending
     case 'hillcap': return G.teams.every(T => T.i === PLAYER || !T.active || T.hill < g.v);   // 50.0.7: no rival banked this much crown time
@@ -1323,7 +1336,7 @@ function evalStars() {                                // [objective done, second
   return out;
 }
 const KOTH_TARGET = 90;                               // seconds a color must hold the crown, in total, to win
-function kothGoal(i) { return G.kothRival && i !== PLAYER ? G.kothRival : G.kothTarget; }   // 50.0.7: a challenge can give its rivals a longer crown clock than yours (kothRival); 0 everywhere else, so every other match is unchanged
+function kothGoal(i) { return (G.kothRival && i !== PLAYER ? G.kothRival : G.kothTarget) + (G.wander ? G.wander.debt[i] : 0); }      // 50.8.1: AC's debt (heir 'debt')   // 50.0.7: a challenge can give its rivals a longer crown clock than yours (kothRival); 0 everywhere else, so every other match is unchanged
 const FOG_BASE_R = 180, FOG_TROOP_R = 95;             // how far a base / a troop sees under fog of war
 const UPG = ['hp', 'spd', 'dmg'];
 // map sizes: base count, world size (bases keep the same spacing), and how much each base adds to your army limit
@@ -1418,6 +1431,13 @@ STATIC_MAPS.thin = { id: 'thin', w: 1500, h: 1000, size: 'small',      // 50.7.1
   starts: [10,13,21,24], specials: {}, shape: 'islands',
   garrison: {"0":10,"1":10,"2":12,"3":10,"4":10,"5":16,"6":16,"7":10,"8":10,"9":10,"10":10,"11":6,"12":6,"13":10,"14":6,"15":6,"16":7,"17":7,"18":7,"19":7,"20":7,"21":10,"22":6,"23":6,"24":10,"25":6,"26":6,"27":7,"28":7,"29":7,"30":7} };
 STATIC_MAPS.thin.deco = { kind: 'islands', groups: [0,0,0,0,0,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,7,7,7,8,8,8,9,9,10,10], hulls: [[[706,527],[710,503],[717,482],[725,461],[736,441],[748,422],[764,402],[782,385],[802,368],[826,353],[849,339],[873,327],[898,315],[922,305],[947,298],[971,295],[994,294],[1018,298],[1038,304],[1058,314],[1075,328],[1091,346],[1104,365],[1116,386],[1126,408],[1134,433],[1140,458],[1142,481],[1144,504],[1142,528],[1138,548],[1130,568],[1120,583],[1107,598],[1091,611],[1074,622],[1055,632],[1035,640],[1015,647],[995,653],[977,658],[958,662],[939,666],[920,668],[900,671],[880,673],[860,675],[840,678],[820,681],[800,683],[781,683],[762,681],[743,674],[725,666],[712,653],[702,637],[699,618],[699,594],[701,572],[702,549]],[[1191,824],[1197,803],[1208,783],[1222,763],[1240,745],[1262,727],[1285,712],[1308,698],[1331,688],[1353,678],[1375,674],[1396,674],[1416,678],[1434,688],[1449,699],[1460,716],[1467,735],[1469,758],[1469,781],[1465,801],[1458,819],[1447,837],[1432,852],[1415,868],[1395,881],[1372,893],[1348,903],[1324,911],[1301,916],[1278,918],[1256,916],[1237,909],[1219,898],[1204,881],[1195,863],[1190,844]],[[189,528],[197,507],[208,488],[223,471],[242,457],[266,445],[289,435],[313,425],[339,417],[365,409],[390,405],[415,405],[439,408],[462,414],[482,424],[498,437],[510,452],[518,472],[525,492],[532,512],[537,533],[542,557],[544,578],[545,601],[545,622],[543,643],[538,662],[529,678],[517,689],[502,698],[483,704],[463,708],[442,708],[417,704],[393,699],[371,692],[350,682],[330,670],[309,660],[287,652],[264,648],[240,644],[220,638],[205,626],[194,610],[188,590],[185,570],[185,549]],[[315,718],[74,815],[74,905],[287,990],[332,990],[370,964],[370,756]],[[79,194],[32,446],[96,494],[349,372],[352,294],[138,168]],[[331,80],[426,261],[607,419],[698,329],[435,11]],[[909,90],[900,43],[863,14],[816,14],[663,148],[654,214],[691,253],[744,256],[888,132]],[[1353,68],[1138,207],[1142,282],[1415,415],[1480,362],[1412,92]],[[923,742],[499,799],[490,909],[730,980],[960,850]],[[1318,636],[1365,632],[1398,598],[1403,552],[1287,388],[1223,372],[1180,404],[1172,457],[1278,610]],[[1046,973],[1090,990],[1135,975],[1160,935],[1129,732],[1112,703],[1077,683],[1024,692],[993,737],[1022,932]]] };
+STATIC_MAPS.crown4 = { id: 'crown4', w: 1500, h: 1000, size: 'small',      // 50.8.1: AC's map (a three-armed main land, three crown islands between the arms; draft 1, Dec 30); crownSpots: K1..K5
+  nodes: [[150,830],[300,870],[270,660],[430,800],[640,110],[470,150],[780,200],[650,280],[1390,620],[1290,785],[1400,470],[1225,640],[760,560],[170,450],[1180,240],[840,900],[1390,890],[400,520],[330,300],[920,360],[650,800],[1030,830],[600,560],[920,600]],
+  edges: [[0,1],[0,2],[1,3],[2,3],[4,5],[4,6],[5,7],[6,7],[8,9],[8,10],[9,11],[10,11],[2,17],[17,18],[18,13],[18,5],[13,2],[17,22],[7,19],[19,14],[14,6],[14,10],[3,20],[20,15],[15,21],[21,11],[21,16],[16,9],[22,12],[12,23],[23,11],[12,19]],
+  bridges: [[17,18],[18,5],[13,2],[19,14],[14,6],[14,10],[3,20],[21,11],[21,16]],
+  crown: 12, crownSpots: [12,13,14,15,16], starts: [0,4,8], specials: {}, shape: 'islands',
+  garrison: {"0":10,"1":8,"2":8,"3":8,"4":10,"5":8,"6":8,"7":8,"8":10,"9":8,"10":8,"11":8,"12":12,"13":14,"14":14,"15":14,"16":14,"17":9,"18":9,"19":9,"20":9,"21":9,"22":9,"23":9} };
+STATIC_MAPS.crown4.deco = { kind: 'islands', groups: [0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,3,0,0,1,0,3,3,0,0], hulls: [[[677,45],[659,38],[642,34],[626,34],[611,37],[597,44],[578,51],[554,57],[525,62],[490,66],[461,72],[438,80],[421,89],[409,101],[401,113],[395,126],[391,139],[391,153],[392,166],[395,178],[400,190],[407,200],[415,209],[425,216],[437,222],[450,227],[466,235],[486,246],[508,261],[533,279],[554,296],[572,311],[585,324],[595,336],[615,348],[644,359],[683,370],[731,381],[763,394],[779,409],[779,427],[762,448],[748,464],[737,476],[728,484],[721,487],[707,489],[685,490],[656,489],[620,487],[586,484],[555,480],[526,476],[500,471],[478,465],[458,459],[442,453],[428,446],[415,442],[401,441],[388,442],[374,445],[357,456],[338,473],[316,498],[291,530],[269,556],[251,575],[235,589],[223,596],[213,605],[205,615],[198,627],[193,641],[186,656],[175,674],[162,695],[147,717],[132,736],[119,751],[107,763],[96,771],[87,781],[80,792],[75,804],[72,818],[70,831],[71,843],[73,855],[78,866],[84,877],[92,886],[100,893],[110,900],[121,905],[133,908],[146,910],[160,909],[177,912],[199,917],[225,925],[255,937],[280,945],[300,949],[315,950],[325,948],[337,942],[352,933],[369,921],[389,906],[408,893],[426,884],[443,876],[459,872],[473,865],[485,857],[494,847],[501,835],[506,822],[509,809],[509,795],[507,781],[497,764],[479,744],[453,721],[419,694],[397,671],[389,651],[393,633],[410,618],[429,609],[450,604],[474,604],[500,609],[522,615],[542,621],[558,627],[572,634],[589,638],[611,639],[636,638],[666,634],[698,633],[731,634],[765,638],[801,644],[832,651],[856,658],[874,665],[886,672],[898,677],[911,679],[925,679],[939,677],[962,677],[995,679],[1038,684],[1090,691],[1131,700],[1162,712],[1183,726],[1193,743],[1201,759],[1208,776],[1212,792],[1216,808],[1223,824],[1236,841],[1253,858],[1274,875],[1292,891],[1306,906],[1316,919],[1322,931],[1330,942],[1340,951],[1353,959],[1368,965],[1382,968],[1396,969],[1410,967],[1423,962],[1435,955],[1445,947],[1454,937],[1461,925],[1467,912],[1470,900],[1471,888],[1469,876],[1463,862],[1451,845],[1433,827],[1410,807],[1399,782],[1399,755],[1412,723],[1436,689],[1454,655],[1465,624],[1469,594],[1468,566],[1467,541],[1469,521],[1472,504],[1477,490],[1479,477],[1479,463],[1477,450],[1472,437],[1465,425],[1457,415],[1447,406],[1435,399],[1422,394],[1409,391],[1395,391],[1381,393],[1362,404],[1336,426],[1305,456],[1268,497],[1239,527],[1217,549],[1202,560],[1195,563],[1177,563],[1148,560],[1107,556],[1055,549],[1014,543],[983,537],[962,531],[952,526],[941,522],[928,519],[915,518],[901,519],[894,514],[895,505],[903,490],[919,470],[934,454],[947,439],[960,428],[972,419],[981,408],[988,394],[993,377],[995,357],[993,340],[989,324],[981,311],[969,299],[953,290],[933,282],[908,275],[879,271],[858,264],[847,255],[845,243],[853,229],[857,215],[859,201],[858,188],[855,174],[844,159],[826,143],[800,126],[768,107],[742,92],[724,80],[713,71],[710,65],[703,59],[692,52]],[[397,267],[386,251],[375,238],[365,228],[355,222],[345,220],[335,219],[324,219],[312,221],[301,225],[290,231],[280,239],[270,250],[261,264],[245,281],[222,303],[192,329],[155,359],[127,384],[107,405],[95,421],[91,432],[90,444],[90,456],[91,468],[95,479],[101,490],[109,500],[120,510],[134,519],[148,525],[162,528],[177,528],[193,525],[213,514],[236,495],[263,469],[294,434],[321,407],[343,386],[361,372],[375,365],[386,355],[395,344],[402,330],[407,315],[407,299],[404,283]],[[1255,218],[1249,203],[1240,190],[1230,180],[1217,171],[1202,165],[1187,162],[1173,162],[1158,165],[1143,171],[1130,180],[1120,190],[1111,203],[1105,218],[1102,233],[1102,247],[1105,262],[1111,277],[1120,290],[1130,300],[1143,309],[1158,315],[1173,318],[1187,318],[1202,315],[1217,309],[1230,300],[1240,290],[1249,277],[1255,262],[1258,247],[1258,233]],[[771,780],[732,756],[699,738],[672,727],[650,722],[634,724],[620,727],[607,733],[596,742],[587,752],[580,764],[575,777],[572,792],[572,808],[575,823],[580,836],[587,848],[596,858],[606,867],[618,873],[630,877],[643,880],[662,888],[689,901],[722,920],[763,945],[796,963],[823,975],[842,981],[854,979],[865,977],[876,972],[886,966],[896,958],[909,950],[926,942],[946,933],[971,924],[992,917],[1012,912],[1028,910],[1042,909],[1055,904],[1068,896],[1081,885],[1094,869],[1102,854],[1107,838],[1108,823],[1105,807],[1099,793],[1091,781],[1080,770],[1066,761],[1053,755],[1041,751],[1028,749],[1016,751],[1005,753],[994,758],[984,764],[974,772],[961,780],[944,788],[924,797],[899,806],[879,812],[862,817],[850,818],[841,818],[825,811],[801,799]]] };
 function validateStaticMap(mp) {
   const bad = [], isN = v => typeof v === 'number' && isFinite(v);
   if (!mp || typeof mp !== 'object') return ['not a map'];
@@ -1925,6 +1945,7 @@ function newGame(opts) {
       fail: { noTwin: 0, noSource: 0, outOfReach: 0, noPoint: 0 }, failLog: [], idleTurns: [], lostAt: [], spineAt: {}, redHomeAt: null, lastFail: null, spared: 0, capped: [] }, opts.echo) : null,      // 50.7.4: the copy rule      // 50.7.1: neutral help (nestCall)
     gates: opts.gates && fixed && fixed.gates ? gateNew(fixed, opts.gates) : null,      // 50.7.10: the gate rule
     ice: opts.ice && fixed && fixed.floes ? iceNew(fixed, opts.ice) : null,      // 50.7.15: the ice rule (Thin Ice)
+    wander: opts.wander && fixed && fixed.crownSpots ? wanderNew(fixed, opts.wander) : null,      // 50.8.1: the wandering crown
     scenarioId: opts.scenarioId || null, practice: opts.practice || null, lesson: opts.lesson ? Object.assign({ awake: false, wokeAt: null }, opts.lesson) : null, obj: opts.objective || { type: 'conquest' }, starGoals: opts.stars || null,
     os: { hold: 0, forges: 0, surv: 0 }, playerLosses: 0,
     bridges: new Set((m.bridges || []).map(([a, b]) => a < b ? a + '-' + b : b + '-' + a)),
@@ -2344,6 +2365,7 @@ function update(dt) {
   huntStep();
   spawnStep(dt);
   kothStep(dt);
+  if (G.wander && G.mods.koth && G.crown >= 0) wanderStep();      // 50.8.1
   objStep(dt);
   overtimeStep();
   quakeStep();
@@ -2426,6 +2448,7 @@ function takeNode(n, team) {
   if (G.gates) gateTake(n, prev, team);      // 50.7.10
   if (team === PLAYER && prev >= 0 && prev !== PLAYER && !G.firstTake) G.firstTake = { t: G.t, from: prev };      // 49.8.2: the first base you took from a rival
   if (prev === PLAYER) G.playerLosses++;
+  if (G.wander && prev === PLAYER) G.wander.lost.push([+G.t.toFixed(1), n.id, team]);      // 50.8.1: the Logger's lostAt
   n.owner = team; n.hp = n.maxHp * C.flipHP; n.lastHitT = G.t; n.spawnT = C.spawnEvery * 0.5; n.heat = 0;
   G.fx.push({ k: 'ring', x: n.x, y: n.y, c: team, from: prev, b: G.t });
   if (n.kind) G.fx.push({ k: 'special', c: team, from: prev, kind: n.kind, b: G.t });
@@ -2664,6 +2687,7 @@ function recount() {
       const sp = G.spot[T.i] || (G.homes[T.i] >= 0 ? G.nodes[G.homes[T.i]] : null);
       G.fx.push({ k: 'elim', c: T.i, x: sp ? sp.x : undefined, y: sp ? sp.y : undefined, b: G.t });
       G.log.push({ t: G.t, k: 'out', b: T.i, a: G.lastTaker[T.i] });
+      if (G.wander) wanderInherit(T.i);      // 50.8.1: its crown time goes on
       if (G.ice) G.ice.kos.push([+G.t.toFixed(1), T.i, G.lastTaker[T.i] === ICE ? 'ice' : G.lastTaker[T.i]]);      // 50.7.15: who knocked it out (the kos star)
     }
   }
@@ -2720,7 +2744,7 @@ function crownUnderAttack(n) {                        // an enemy is standing on
 function kothStep(dt) {                               // whoever holds the crown banks the seconds
   if (!G.mods.koth || G.crown < 0) return;
   const a = G.nodes[G.crown], b = G.crown2 >= 0 ? G.nodes[G.crown2] : a, o = a.owner, o2 = b.owner;
-  if (o >= 0 && o2 === o && !crownUnderAttack(a) && !crownUnderAttack(b)) G.teams[o].hill += dt;       // with two crowns you only bank time while you hold both; the clock stands still, it does not reset, while either is under attack
+  if (o >= 0 && o2 === o && !crownUnderAttack(a) && !crownUnderAttack(b)) { G.teams[o].hill += dt; if (G.wander) wanderBank(o, dt); }      // 50.8.1: and this period's stint       // with two crowns you only bank time while you hold both; the clock stands still, it does not reset, while either is under attack
 }
 function quakeStep() {                                // Aftershock: every so often the biggest color's sturdiest base is cracked open
   if (!G.quake || G.t < G.nextQuake) return;
@@ -2746,7 +2770,7 @@ function objStep(dt) {                                // progress toward a chall
 }
 function checkEnd() {
   const N = G.nodes.length, P = G.teams[PLAYER], o = G.obj;
-  const owner = G.teams.find(T => T.bases === N);
+  const owner = G.wander ? null : G.teams.find(T => T.bases === N);      // 50.8.1: Wandering Crown: the crown is the only win
   const king = G.mods.koth && G.crown >= 0 ? G.teams.find(T => T.hill >= kothGoal(T.i)) : null;
   let w = owner || king, reason = owner ? 'conquest' : 'crown';
   if (!w && P.alive && o.type === 'last' && G.teams.every(T => T.i === PLAYER || !T.alive)) { w = P; reason = 'last'; }      // 50.7.15: last one standing (neutral bases left over don't block it)
@@ -2927,6 +2951,67 @@ function iceThink(team) {      // a Thin Ice rival's terms, each think: refuge (
   }
 }
 
+
+// ---- 50.8.1: Wandering Crown (T4_M1). King of the hill, but the crown moves: each colour's seconds banked since the last jump (G.wander.per) count
+// as its total does (paused while the crown is under attack); the first to reach wander.stint moves the crown to the marked next spot (wander.next),
+// and the next is picked at once (wanderPick). Time banked at the old spot still counts toward every total. The crown's base keeps its owner and troops.
+function wanderNew(fixed, o) {
+  const W = Object.assign({ stint: 30, first: -1 }, o, { spots: fixed.crownSpots.slice(), per: [0, 0, 0, 0, 0], t0: 0, prev: -1, last: -1, stints: [], jumps: [], picks: [], totals: [], lost: [], inherit: [], debt: [0, 0, 0, 0, 0], tot10: 0 });
+  W.next = W.first >= 0 ? W.first : W.spots.find(s => s !== fixed.crown);
+  W.picks.push([0, W.next, -1]);
+  return W;
+}
+function wanderBank(o, dt) { const W = G.wander; W.per[o] += dt; W.last = o; }
+function wanderLeader(by) {      // the most banked in total among colours still standing; a tie goes to whoever just banked
+  let L = -1;
+  for (const T of G.teams) if (T.active && T.alive && (L < 0 || T.hill > G.teams[L].hill + 1e-6 || (Math.abs(T.hill - G.teams[L].hill) <= 1e-6 && T.i === by))) L = T.i;
+  return L;
+}
+function wanderPick(L, now, prev) {      // the spot farthest by road from every base L holds (not the crown, not the one it just left)
+  const W = G.wander, nodes = G.nodes, N = nodes.length, d = new Float64Array(N).fill(Infinity), done = new Uint8Array(N);
+  for (const n of nodes) if (n.owner === L) d[n.id] = 0;
+  if (L < 0 || !nodes.some(n => n.owner === L)) d[now] = 0;      // nobody to run from: away from the crown itself
+  for (;;) {
+    let u = -1, bd = Infinity;
+    for (let i = 0; i < N; i++) if (!done[i] && d[i] < bd) { bd = d[i]; u = i; }
+    if (u < 0) break;
+    done[u] = 1;
+    for (const v of nodes[u].adj) { const nd = d[u] + Math.hypot(nodes[u].x - nodes[v].x, nodes[u].y - nodes[v].y); if (nd < d[v]) d[v] = nd; }
+  }
+  let best = -1; for (const s of W.spots) if (s !== now && s !== prev && (best < 0 || d[s] > d[best] + 1e-6)) best = s;
+  return best;
+}
+function wanderStep() {
+  const W = G.wander;
+  if (G.t >= W.tot10 * 10) { W.totals.push([W.tot10 * 10, G.teams.map(T => +T.hill.toFixed(1))]); W.tot10++; }      // the Logger: every colour's total each 10 s
+  let by = -1; for (let i = 0; i < 5; i++) if (W.per[i] >= W.stint && (by < 0 || W.per[i] > W.per[by])) by = i;
+  if (by < 0) return;
+  const from = G.crown, to = W.next;
+  for (let i = 0; i < 5; i++) if (W.per[i] > 0) W.stints.push([+W.t0.toFixed(1), from, i, +W.per[i].toFixed(1), i === by]);
+  G.nodes[from].crown = false; G.crown = to; G.nodes[to].crown = true;
+  W.jumps.push([+G.t.toFixed(1), from, to, by]); W.per.fill(0); W.t0 = G.t; W.prev = from;
+  const L = wanderLeader(by); W.next = wanderPick(L, to, from); W.picks.push([+G.t.toFixed(1), W.next, L]);
+  G.fx.push({ k: 'crownjump', from, to, next: W.next, by, b: G.t }); G.log.push({ t: G.t, k: 'jump', a: by, b: to });
+}
+function wanderInherit(i) {      // AC, Dec 30: a colour knocked out hands its banked total to the colour still standing that has banked the least (a tie: a rival before you); heir 'other': never to the colour that knocked it out (its time is lost if nobody else stands)
+  const W = G.wander, T = G.teams[i], by = G.lastTaker[i]; let to = -1;
+  for (const U of G.teams) if (U.i !== i && U.active && U.alive && (W.heir !== 'other' || U.i !== by) && (to < 0 || U.hill < G.teams[to].hill - 1e-6 || (Math.abs(U.hill - G.teams[to].hill) <= 1e-6 && to === PLAYER))) to = U.i;      // heir 'other': never the colour that made the knockout
+  if (W.heir === 'debt') {      // AC's debt: the knocker's own goal grows by what the fallen colour had banked; the time itself is gone
+    const amt = T.hill; W.inherit.push([+G.t.toFixed(1), i, by, +amt.toFixed(1), 'debt']); T.hill = 0;
+    if (by >= 0 && amt > 0) { W.debt[by] += amt; G.fx.push({ k: 'debt', from: i, to: by, amt, b: G.t }); }
+    return;
+  }
+  const amt = T.hill; W.inherit.push([+G.t.toFixed(1), i, to, +amt.toFixed(1)]);
+  if (to < 0 || amt <= 0) return;
+  G.teams[to].hill += amt; T.hill = 0; G.fx.push({ k: 'inherit', from: i, to, amt, b: G.t });
+}
+function wanderThink(team) {      // a Wandering Crown rival: once anyone's stint passes after s, it reinforces the next spot if it holds it (once a period)
+  const W = G.wander, T = G.teams[team], WD = T.diff.wander, nx = W.next;
+  if (nx < 0 || Math.max(...W.per) < WD.after || T.wStaged === W.jumps.length || G.nodes[nx].owner !== team) return;
+  T.wStaged = W.jumps.length;
+  command(team, nx, WD.stage, t => t.home !== G.crown, 700);
+}
+
 // ---- routing & commands ----
 function routeTable(team, target) {
   const nodes = G.nodes, N = nodes.length, GQ = G.gates;
@@ -3057,6 +3142,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
   if (!DO) aiSpend(team);
   const sm = D.smart || 0, S = statArrays();
   if (G.ice && D.ice) iceThink(team);      // 50.7.15
+  if (G.wander && D.wander) wanderThink(team);      // 50.8.1
   let bAllow = null, bPrey = -1, bLead = -1;           // BOUNTY (49.1.1): everyone hunts the crown holder; the crown holder hunts the runner-up
   const TRc = G.truce, SLP = asleep(team), tNeu = (!!TRc && TRc.end == null) || SLP;      // 50.5.5: Truce: neutral bases only while it lasts; after it, Bounty's hunt for the leader (50.5.9: Manhunt's sleeper too)
   const PCT = !!(G.pact && G.pact.includes(team)), ZN = SLP ? new Set(G.hunt.zone) : null;      // 50.5.9: Manhunt: the pact's rivals hunt only you; the sleeper stays in its zone
@@ -3149,7 +3235,8 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
   };
   const DEF_R = 420, ATK_R = 900;                     // defense is local; attacks gather from at most this far
   let hopCrown = null;                                // King of the hill: how many steps every base is from the crown
-  const crownGoals = G.mods.koth ? [G.crown, G.crown2].filter(c => c >= 0 && nodes[c].owner !== team) : [];
+  const WD = G.wander && D.wander ? D.wander : null, wAhead = WD && G.wander.next >= 0 && Math.max(...G.wander.per) >= WD.after, wLead = WD ? wanderLeader(-1) : -1;      // 50.8.1: Wandering Crown: the next spot once a stint passes WD.after s; the overall leader
+  const crownGoals = G.mods.koth ? [G.crown, G.crown2, wAhead ? G.wander.next : -1].filter(c => c >= 0 && nodes[c].owner !== team) : [];
   if (crownGoals.length) {
     hopCrown = new Int32Array(N).fill(-1); for (const c of crownGoals) hopCrown[c] = 0; const q = crownGoals.slice();
     for (let i = 0; i < q.length; i++) for (const v of nodes[q[i]].adj) if (hopCrown[v] < 0) { hopCrown[v] = hopCrown[q[i]] + 1; q.push(v); }
@@ -3320,6 +3407,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
       if (nodes[v].kind) sc += ((T.style.pref || {})[nodes[v].kind] || 0.6) * 0.8;   // each personality has its favorites
       if (nodes[v].crown) sc += 1.0 + 2.2 * (o >= 0 && o !== team ? G.teams[o].hill / kothGoal(o) : 0);   // and everyone chases whoever is close to winning
       if (hopCrown && hopCrown[v] >= 0) sc += 1.6 * Math.max(0, 1 - hopCrown[v] / 7);                         // and heads for it: bases on the way count extra
+      if (WD) { if (wAhead && v === G.wander.next) sc += WD.ahead; if (nodes[v].crown && o >= 0 && o !== team && o === wLead) sc += WD.leader; }      // 50.8.1: the next spot (ahead), the leader's crown (leader)
       if (far) sc += AW.bonus;
       if (NS && v === NS.heart && o !== team && def < armyAll4) sc += NS.bonus;      // 50.7.1: the Heart, once its cost is under the army
       if (GD) { if (GLV[v]) sc += (GD.lever || 0) + (GD.behind || 0) * gateWorth(team, GLV[v]); else if (LH && LH[v] < 3) sc += GD.toward * (1 - LH[v] / 3); }      // 50.7.10: a lever (and what its gate opens and shuts), or a base on the way to one
@@ -4793,7 +4881,7 @@ function atPfContour(g, o, f) {                                    // C8: the up
   g.setLineDash([]); g.globalAlpha = 1;
 }
 function drawCrown(n, now) {                         // a gold crown over the base, and the holder's progress as a ring
-  const holder = n.owner, frac = holder >= 0 ? Math.min(1, G.teams[holder].hill / kothGoal(holder)) : 0;
+  const holder = n.owner, frac = holder >= 0 ? Math.min(1, G.wander ? G.wander.per[holder] / G.wander.stint : G.teams[holder].hill / kothGoal(holder)) : 0;      // 50.8.1: Wandering Crown: the stint toward the jump
   ctx.save(); ctx.translate(n.x, n.y);
   if (frac > 0) {
     ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
@@ -5145,6 +5233,25 @@ function drawIce(now) {
     }
   }
   ctx.restore();
+}
+// 50.8.1: Wandering Crown (a general slot, G2: the same in every look). The NEXT spot wears a hollow crown: outline only, dashed, on a dark halo,
+// so it is told from the crown by shape, not colour. A jump pulses a ring at the crown's new base.
+/*STYLE:G2*/
+function drawNextCrown(n, now) {
+  const k1 = 1 / V.s, bob = reduceMotion ? 0 : Math.sin(now * 2.2 + 1.3) * 1.2;
+  ctx.save(); ctx.translate(n.x, n.y - 28 + bob); ctx.lineJoin = 'round';
+  const path = () => { ctx.beginPath(); ctx.moveTo(-9, 6); ctx.lineTo(-9, -4); ctx.lineTo(-4.5, 0); ctx.lineTo(0, -7); ctx.lineTo(4.5, 0); ctx.lineTo(9, -4); ctx.lineTo(9, 6); ctx.closePath(); };
+  ctx.setLineDash([]); ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = Math.max(4.2, 3.2 * k1); path(); ctx.stroke();
+  ctx.setLineDash([3.2, 2.2]); ctx.strokeStyle = '#ffcd30'; ctx.lineWidth = Math.max(2, 1.6 * k1) * (HC ? 1.3 : 1); path(); ctx.stroke();
+  ctx.restore();
+}
+function drawWander(now) {      // under the bases: a jump's pulse at the crown's new base
+  for (const f of G.fx) {
+    if (f.k !== 'crownjump') continue; const age = G.t - f.b; if (age < 0 || age > 1.2) continue;
+    const n = G.nodes[f.to], p = age / 1.2;
+    ctx.save(); ctx.setLineDash([]); ctx.globalAlpha = (1 - p) * (reduceMotion ? 0.6 : 0.9); ctx.strokeStyle = '#ffcd30'; ctx.lineWidth = Math.max(2, 2 / V.s);
+    ctx.beginPath(); ctx.arc(n.x, n.y, 18 + (reduceMotion ? 10 : 40 * p), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
 }
 function drawGates(now) {      // under the bases and troops: the rails, and the gates themselves
   const Q = G.gates, k = 1 / V.s, ink = gateInk(), lit = gateHeld();
@@ -5605,6 +5712,7 @@ function draw(now) {
   if (coach && coach.route) drawCoachRoute(now);      // 50.4.2: the lesson's out-of-reach moment
   if (G.hunt && G.hunt.fence) drawHuntFence(now);      // 50.5.9: Manhunt's sleeper's fence
   if (G.gates) drawGates(now);      // 50.7.10: the gates (a general slot)
+  if (G.wander) drawWander(now);      // 50.8.1: a crown jump's pulse (general slot G2)
   if (G.ice) drawIce(now);      // 50.7.15: Thin Ice's floes (a general slot)
 
   if (selCheck() && selValid()) {
@@ -5697,6 +5805,7 @@ function draw(now) {
     /*STYLE:V18*/
     if (n.kind) drawSpecialMark(n, now, (SP || CL || NB || RM || EM || CK || NE_ || IN_ || SD_ || LL_ON || BI_ON || SG_ON) && G.t - n.lastHitT < 0.07);
     if (n.crown) drawCrown(n, now);
+    else if (G.wander && n.id === G.wander.next) drawNextCrown(n, now);      // 50.8.1: the next spot (G2)
     /*STYLE:V19*/
     if (!EM && !CK && !NE_ && !IN_ && !SD_ && !LL_ON && !BI_ON && !SG_ON && !isAtlas() && n.hp < n.maxHp - 0.5) {          // (Ember draws its own ring, above the troops; Clockwork's teeth and rim carry it; Neon's segments do)
       const f = Math.max(0, n.hp / n.maxHp), hit = G.t - n.lastHitT < 0.15;
@@ -9208,6 +9317,7 @@ const PXM = {                                         // hand-drawn sprites: X i
   beacon:   ['....X....', '....X....', '...XXX...', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..', '..XXXXX..', '.XX...XX.', '.X.....X.'],
   relay:    ['..X.X.X.X..', '.X.X...X.X.', 'X.X.....X.X', '.X.X...X.X.', '..X.X.X.X..'],
   crown:    ['X...X...X', 'XX.XXX.XX', 'XXXXXXXXX', 'XXXXXXXXX', '.XXXXXXX.'],
+  crownNext: ['X...X...X', 'XX.X.X.XX', 'X.X...X.X', 'X.......X', '.XXXXXXX.'],      // 50.8.1: the hollow crown (Wandering Crown's next spot)
   no:       ['X...X', '.X.X.', '..X..', '.X.X.', 'X...X']
 };
 const PX_SHIP = {                                     // troops: little ships, in four directions like old top-down sprites
@@ -9418,8 +9528,9 @@ function pxBases(now, tk) {
       if (n.kind === 'beacon' && !reduceMotion) { const k = tk % 12; x.globalAlpha = k < 6 ? 0.7 : 0.35; x.fillStyle = c; x.beginPath(); pxRing(cx, cy, 8 + k, k < 6 ? 1 : 2); x.fill(); x.globalAlpha = 1; }
     } else if (own) pxStamp(pxSprite(SYM ? PXM[symOf(n.owner)] : PXM.core, col, true), cx, cy);
     else pxStamp(pxSprite(SYM ? PXM.hollow : PXM.neutral, col, !SYM), cx, cy);
+    if (G.wander && n.id === G.wander.next && !n.crown) pxStamp(pxSprite(PXM.crownNext, '#ffcd30', false), cx, cy - 13 - (reduceMotion ? 0 : ((tk >> 3) + 1) % 2));      // 50.8.1: the next spot, hollow (G2)
     if (n.crown) {
-      const holder = n.owner, frac = holder >= 0 ? Math.min(1, G.teams[holder].hill / kothGoal(holder)) : 0;
+      const holder = n.owner, frac = holder >= 0 ? Math.min(1, G.wander ? G.wander.per[holder] / G.wander.stint : G.teams[holder].hill / kothGoal(holder)) : 0;
       if (frac > 0) {
         x.fillStyle = 'rgba(255,255,255,0.18)'; x.beginPath(); pxRing(cx, cy, 10, 1, frac, 1); x.fill();
         x.fillStyle = colorOf(holder); x.beginPath(); pxRing(cx, cy, 10, 1, 0, frac); x.fill();
@@ -9877,6 +9988,23 @@ function hud() {
     G.truce.told = true;
     if (G.t - G.truce.end < 3) { banner('THE TRUCE IS OVER', '#ffcd30'); toast('The truce is over. Every base is fair game.', '#ffcd30'); shake(8); truceCue(); }
   }
+  if (G.wander && !watching) {      // 50.8.1: Wandering Crown: who moved the crown (the first time, what the hollow crown is), and a star lost (DC's words, WC to check)
+    const W = G.wander, sc = SCENARIOS.find(x => x.id === G.scenarioId), gs = sc ? sc.stars : [], name = i => i === PLAYER ? 'You' : TEAM_NAMES[i];
+    for (const f of G.fx) {
+      if (f.k !== 'crownjump' || f.wSeen) continue; f.wSeen = 1; if (G.t - f.b > 3) continue;
+      wanderCue(f.by === PLAYER);
+      if (f.by !== PLAYER && gs.some(x => x.k === 'alljumps') && !W.toldC) { W.toldC = true; W.told1 = true; toast(TEAM_NAMES[f.by] + ' moved the crown, and a star went with it.', '#ffcd30'); }
+      else if (!W.told1) { W.told1 = true; toast(name(f.by) + ' moved the crown. The hollow crown shows where it goes next.', TEAM_COLORS[f.by], f.by); }
+      else toast(name(f.by) + ' moved the crown.', TEAM_COLORS[f.by], f.by);
+    }
+    for (const f of G.fx) {      // AC, Dec 30: a knockout hands its crown time on; when it also costs star B, one toast says both
+      if (f.k !== 'inherit' || f.wSeen) continue; f.wSeen = 1; if (G.t - f.b > 3) continue;
+      const lostB = !W.toldB && G.log.some(e => e.k === 'out' && e.b === f.from && (gs.some(x => x.k === 'allalive') || (gs.some(x => x.k === 'nokoyou') && e.a === PLAYER))); if (lostB) W.toldB = true;
+      toast(TEAM_NAMES[f.from] + (lostB ? ' is out, and a star went with it.' : ' is out.') + ' Its crown time goes to ' + (f.to === PLAYER ? 'you.' : TEAM_NAMES[f.to] + '.'), TEAM_COLORS[f.to], f.to);
+    }
+    if (!W.toldB) { const out = G.log.find(e => e.k === 'out' && e.b !== PLAYER && (gs.some(x => x.k === 'allalive') || (gs.some(x => x.k === 'nokoyou') && e.a === PLAYER)));
+      if (out) { W.toldB = true; toast(TEAM_NAMES[out.b] + ' is out, and a star went with it.', TEAM_COLORS[out.b], out.b); } }
+  }
   if (G.ice && !watching) {      // 50.7.15: Thin Ice: your floe cracking, a sink that took a base of yours or a rival's home, star B gone (WC's draft words, Dec 24); a rival the ice knocked out gets its own line in place of the home one
     const I = G.ice;
     for (const f of G.fx) {
@@ -9916,7 +10044,8 @@ function hud() {
     else if (o.type === 'forges') {
       let held = 0, tot = 0; for (const n of G.nodes) if (n.kind === 'forge') { tot++; if (n.owner === PLAYER) held++; }
       lbl = 'Hold every Forge'; txt = `${held}/${tot} forges · ${Math.floor(G.os.forges)}/${o.secs} s`; fr = Math.max(held / Math.max(1, tot) * 0.5, G.os.forges / o.secs);
-    } else if (o.type === 'crown') { lbl = 'King of the hill'; txt = fmt(G.t); }
+    } else if (o.type === 'crown' && G.wander) { const W = G.wander, m = Math.max(...W.per); lbl = 'The crown moves'; txt = `${Math.floor(m)} / ${W.stint} s · ${fmt(G.t)}`; fr = m / W.stint; }      // 50.8.1 (DC's words)
+    else if (o.type === 'crown') { lbl = 'King of the hill'; txt = fmt(G.t); }
     else if (o.type === 'last') { let left = 0, all = 0; for (const T of G.teams) if (T.i !== PLAYER && T.active) { all++; if (T.alive) left++; } lbl = 'Last one standing'; txt = `${left} ${left === 1 ? 'rival' : 'rivals'} left · ${fmt(G.t)}`; fr = all ? (all - left) / all : 0; }      // 50.7.15 (DC's words)
     if (G.truce) {                                  // 50.5.5: Truce: the neutral bases left, then the minute to knock out a rival (words settled with WC, 50.5.8)
       if (G.truce.end == null) { let nl = 0; for (const q of G.nodes) if (q.owner === NEUTRAL) nl++; lbl = 'Truce'; txt = `${nl} neutral ${nl === 1 ? 'base' : 'bases'} left · ${fmt(G.t)}`; }
@@ -9929,7 +10058,7 @@ function hud() {
     $('kothRow').hidden = false;                       // also when Overtime raises a crown mid-match                // the crown race: whoever has banked the most time
     let lead = null; for (const T of G.teams) if (T.active && (!lead || T.hill / kothGoal(T.i) > lead.hill / kothGoal(lead.i))) lead = T;   // 50.0.7: closest to its own target (a challenge rival can need longer)
     const col = lead.hill > 0 ? TEAM_COLORS[lead.i] : '#6a6a70', k = $('kothRow');
-    setText($('kothTxt'), `${Math.floor(lead.hill)} / ${kothGoal(lead.i)}`);
+    setText($('kothTxt'), `${Math.floor(lead.hill)} / ${kothGoal(lead.i)}` + (G.wander && lead.i !== PLAYER ? ` · you ${Math.floor(G.teams[PLAYER].hill)}` : ''));      // 50.8.1: and yours when you aren't leading
     setStyle(k.querySelector('.sw'), 'background', col); setStyle($('kothFill'), 'background', col);
     const ks = String(lead.hill > 0 ? TEAM_SLOT[lead.i] : -1), ksw = k.querySelector('.sw'); if (ksw.dataset.s !== ks) ksw.dataset.s = ks;
     setStyle($('kothFill'), 'width', Math.min(100, lead.hill / kothGoal(lead.i) * 100).toFixed(1) + '%');
@@ -10166,6 +10295,10 @@ function spRival(t, pan) { const c = AC.currentTime; SP.rc = SP.rc.filter(x => c
 function truceCue() {                                  // 50.5.5: the truce is over: a rising call, the same in every look for now (a placeholder until SC gives each look its own)
   if (!AC || !settings.sound || !audible() || AC.state !== 'running') return;
   const t = AC.currentTime + 0.05; [55, 62, 67, 74].forEach((m, i) => spNote(t + i * 0.16, m, 0.9 + i * 0.15, 0.065, 0));
+}
+function wanderCue(mine) {      // 50.8.1: a crown jump: a rising pair (yours) or a falling one (a rival's), the same in every look (a placeholder until SC)
+  if (!AC || !settings.sound || !audible() || AC.state !== 'running') return;
+  const t = AC.currentTime + 0.03; (mine ? [76, 83] : [83, 76]).forEach((m, i) => spNote(t + i * 0.09, m, 0.35, 0.05, 0));
 }
 function iceCue(sink) {      // 50.7.15: Thin Ice: a crack (a high tick) or a sink (a falling run), the same in every look (a placeholder until SC)
   if (!AC || !settings.sound || !audible() || AC.state !== 'running') return;
@@ -13443,7 +13576,7 @@ function bestText(c) {
 }
 // 50.6.4: the tier list (Henry picked option A, Nov 5): each tier the ladder shows and its level slots. A slot with no level yet shows a TBD chip, never a dummy
 // level (that would add stars nobody can earn, move the tiers' needs and give Manhunt a Next). A new tier is one entry here; its levels come from SCENARIOS.
-const TIER_LIST = [{ t: 1, slots: 3 }, { t: 2, slots: 3 }, { t: 3, slots: 3 }];
+const TIER_LIST = [{ t: 1, slots: 3 }, { t: 2, slots: 3 }, { t: 3, slots: 3 }, { t: 4, slots: 3 }];      // 50.8.1: Tier 4
 const ladTiers = () => Array.from({ length: Math.max(TIER_LIST.length, TIERS.length) }, (_, i) => ({ t: i + 1, slots: (TIER_LIST[i] || { slots: 3 }).slots }));
 const LOCK2 = '<svg class="lk2" viewBox="0 0 8 10" aria-hidden="true"><path d="M2 4V3a2 2 0 014 0v1" fill="none" stroke="currentColor"/><rect x=".5" y="4" width="7" height="5.5" rx="1" fill="currentColor"/></svg>';
 let ladIdx = null, ladSwipe = null, ladSwiped = 0;      // the card in front (null: the tier of the last level played, worked out on the next render)
@@ -13511,6 +13644,9 @@ function goalState(g, P) {
     case 'bases': return { s: P.bases >= g.v ? 'ok' : 'pending', n: `${P.bases}/${g.v}` };
     case 'icelost': { const k = G.ice ? G.ice.lost[PLAYER] : 0; return k >= g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${k} lost · under ${g.v}` }; }      // 50.7.15 (netlost's words)
     case 'kos': { const k = G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : 0; return k >= g.v ? { s: 'ok', n: '' } : { s: 'pending', n: `${k} of ${g.v}` }; }      // 50.7.15
+    case 'allalive': return starMet(g) ? { s: 'pending', n: '' } : { s: 'fail', n: 'missed' };      // 50.8.1
+    case 'nokoyou': return starMet(g) ? { s: 'pending', n: '' } : { s: 'fail', n: 'missed' };      // 50.8.1
+    case 'alljumps': { if (!starMet(g)) return { s: 'fail', n: 'missed' }; const k = G.wander ? G.wander.jumps.length : 0; return { s: 'pending', n: k ? `${k} of ${k} yours` : '' }; }      // 50.8.1 (DC's words)
     case 'ko': return G.teams.some(T => T.i !== PLAYER && T.active && !T.alive) ? { s: 'ok', n: '' } : { s: 'pending', n: '' };
     case 'truceko': { const T = G.truce; if (!T || T.end == null) return { s: 'pending', n: '' }; if (starMet(g)) return { s: 'ok', n: '' }; const left = T.end + g.v - G.t; return left < 0 ? { s: 'fail', n: 'missed' } : { s: 'pending', n: fmt(left) + ' left' }; }      // 50.7.8: Truce's star 3 (it showed open until the match ended)
     case 'hillcap': { let h = 0; for (const T of G.teams) if (T.i !== PLAYER && T.active) h = Math.max(h, T.hill); return h >= g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${Math.floor(h)}/${g.v} s` }; }
@@ -14149,7 +14285,8 @@ function renderInfo() {
       `<div class="ib"><i style="width:${Math.round(100 * hp / maxHp)}%;background:${col}"></i></div>` +
       `<div class="il">Health ${Math.round(hp)} / ${maxHp} &middot; Defenders ${def}</div>`) +
     (G.ice && !S && G.ice.of[n.id] >= 0 ? (f => `<div class="il">Ice ${f.w} of ${Math.max(0, Math.floor(f.lim))}${f.crackT != null ? ' &middot; cracking' : f.cracks ? ' &middot; cracked' : ''}</div>`)(G.ice.floes[G.ice.of[n.id]]) : G.ice && !S ? `<div class="il">Solid ground</div>` : '') +      // 50.7.15: Thin Ice: the floe's weight and limit (DC's words)
-    (sp ? `<div>${sp.text}</div>` : '') + (n.crown ? `<div>${G.crown2 >= 0 ? 'Hold both crowns' : 'Hold the crown'} for ${kothGoal(PLAYER)} seconds in total to win.${G.kothRival ? ` Rivals need ${G.kothRival}.` : ''}</div>` : '');
+    (sp ? `<div>${sp.text}</div>` : '') + (n.crown ? `<div>${G.crown2 >= 0 ? 'Hold both crowns' : 'Hold the crown'} for ${kothGoal(PLAYER)} seconds in total to win.${G.kothRival ? ` Rivals need ${G.kothRival}.` : ''}${G.wander ? ` It moves after ${G.wander.stint} seconds banked here.` : ''}</div>` : '') +
+    (G.wander && n.id === G.wander.next && !n.crown ? `<div>The crown moves here next.</div>` : '');      // 50.8.1: Wandering Crown (DC's words)
 }
 function positionInfo() {
   const el = $('info'), p = infoPv && !brOn() ? pvPt(infoNode) : toScreen(infoNode.x, infoNode.y), w = 232 * hudZ, h = (el.offsetHeight || 90) * hudZ;          // 50.2.3: the card is zoomed with the HUD
@@ -14212,7 +14349,7 @@ function xlOwners() { return G.nodes.map(n => n.owner === NEUTRAL ? '-' : n.owne
 function xlNew() {
   XL.g = G; XL.lastSnap = -999; XL.saved = performance.now();
   XL.log = {
-    build: 'Build 50.7.16 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
+    build: 'Build 50.8.1 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
     view: [innerWidth, innerHeight, devicePixelRatio], quality: quality, qualFix: qualFix,
     opts: window.__xlOpts || null, seed: G.seed, size: G.sizeName, diff: G.diffName, shape: G.shape, mods: G.mods,
     teams: G.teams.map(T => ({ i: T.i, active: !!T.active, style: T.style && T.style.name })),
@@ -14246,7 +14383,7 @@ function xlTick() {
 function xlSave() { XL.saved = performance.now(); try { if (XL.log) localStorage.setItem('ice-xlog-cur', JSON.stringify(XL.log)); } catch (_) {} }
 function xlFinish() {
   if (watching || !XL.log || XL.g !== G) return;
-  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
+  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, crown4: G.wander ? { stints: G.wander.stints.concat(G.wander.per.map((v, i) => v > 0 ? [+G.wander.t0.toFixed(1), G.crown, i, +v.toFixed(1), false] : null).filter(Boolean)), jumps: G.wander.jumps.slice(), picks: G.wander.picks.slice(), inherit: G.wander.inherit.slice(), totals: G.wander.totals.slice(), next: G.wander.next, kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]), lostAt: G.wander.lost.slice(), crownTakes: G.log.filter(e => e.k === 'crown').map(e => [+e.t.toFixed(1), e.a, e.b]) } : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
   xlSave();
 }
 function xlPre(n, from) {
@@ -15421,4 +15558,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.7.16, from source sha256 c1f0d3132296122b -->
+<!-- Aiced build 50.8.1, from source sha256 9cc839887ae03dab -->

@@ -1254,9 +1254,9 @@ const SCENARIOS = [
   { id: 'crown4', tier: 4, name: "Wandering Crown", desc: "The crown won't stay put.",
     size: 'small', teams: 3, active: [0, 1, 3], shape: 'islands', map: 'crown4', face: 'wide', diff: 'easy', seed: 9401, fair: true, mods: { koth: true }, kothTarget: 90, specials: false,
     aiTune: CROWN4_AI, teamTune: { 1: CROWN4_RED, 3: CROWN4_YELLOW }, wander: { stint: 30, first: 14, heir: 'other' },      // the wander rule's dials (wanderNew): a jump at 30 s banked since the last one; the first next spot K3
-    rule: "Hold the crown to bank time. Every 30 seconds banked, it moves to the hollow crown, picked far from whoever leads. First to 90 seconds wins. When a colour is knocked out, its time goes to the colour that didn't do it.",      // DC's placeholder (WC's draft to come)
+    rule: "Hold it to bank time, and the first to 90 seconds wins. After 30 seconds banked, it moves to the hollow crown, set far from the leader. A knocked-out rival's time goes to whoever didn't knock it out.",      // WC's first-contact draft (Dec 30, T4_Sealed\T4_M10_TEXT_SEALED.md): 5 lines at 360
     objective: { type: 'crown', text: 'Bank 90 seconds on the crown' },
-    stars: [{ k: "time", v: 330, t: "Win in under 5:30" }, { k: "nokoyou", t: "Win without knocking out a rival yourself" }, { k: "alljumps", t: "Make every crown move yourself" }] },      // A from the sims (reader's median win x1.2)
+    stars: [{ k: "time", v: 330, t: "Win in under 5:30" }, { k: "nokoyou", t: "Win without knocking out a rival yourself" }, { k: "alljumps", t: "Move the crown yourself every time" }] },      // A from the sims (reader's median win x1.2)
   // 50.6.0: the old Tier 3 and Tier 4 levels (Forge wars, Last stand; Blackout, Double crown, Fortress ring, Aftershock) retired here (Henry, Nov 5): written into the challenge toolbox's section 7; their engine parts stay. Tiers 3 and 4 are rebuilt from scratch in 50.7 and 50.8.
 ];
 // ---- Practice lessons (How to play). 50.4.2: one lesson, the guided match, rebuilt (spec GUIDED_MATCH_SPEC_50.4.md, text GUIDED_MATCH_TEXT_FINAL.md).
@@ -3002,8 +3002,9 @@ function wanderInherit(i) {      // AC, Dec 30: a colour knocked out hands its b
     return;
   }
   const amt = T.hill; W.inherit.push([+G.t.toFixed(1), i, to, +amt.toFixed(1)]);
+  G.fx.push({ k: 'inherit', from: i, to, amt, b: G.t });      // every knockout says where its time went (to -1: gone)
   if (to < 0 || amt <= 0) return;
-  G.teams[to].hill += amt; T.hill = 0; G.fx.push({ k: 'inherit', from: i, to, amt, b: G.t });
+  G.teams[to].hill += amt; T.hill = 0;
 }
 function wanderThink(team) {      // a Wandering Crown rival: once anyone's stint passes after s, it reinforces the next spot if it holds it (once a period)
   const W = G.wander, T = G.teams[team], WD = T.diff.wander, nx = W.next;
@@ -9993,14 +9994,17 @@ function hud() {
     for (const f of G.fx) {
       if (f.k !== 'crownjump' || f.wSeen) continue; f.wSeen = 1; if (G.t - f.b > 3) continue;
       wanderCue(f.by === PLAYER);
-      if (f.by !== PLAYER && gs.some(x => x.k === 'alljumps') && !W.toldC) { W.toldC = true; W.told1 = true; toast(TEAM_NAMES[f.by] + ' moved the crown, and a star went with it.', '#ffcd30'); }
-      else if (!W.told1) { W.told1 = true; toast(name(f.by) + ' moved the crown. The hollow crown shows where it goes next.', TEAM_COLORS[f.by], f.by); }
+      if (f.by !== PLAYER && gs.some(x => x.k === 'alljumps') && !W.toldC) { W.toldC = true; toast(TEAM_NAMES[f.by] + ' moved the crown, and a star went with it.', '#ffcd30'); }
+      else if (f.by === PLAYER && !W.told1) { W.told1 = true; toast('You moved the crown, and the hollow one marks its next stop.', TEAM_COLORS[PLAYER], PLAYER); }      // WC, Dec 30
       else toast(name(f.by) + ' moved the crown.', TEAM_COLORS[f.by], f.by);
     }
-    for (const f of G.fx) {      // AC, Dec 30: a knockout hands its crown time on; when it also costs star B, one toast says both
+    for (const f of G.fx) {      // AC, Dec 30: a knockout hands its crown time on (WC's lines, Dec 30: one per case)
       if (f.k !== 'inherit' || f.wSeen) continue; f.wSeen = 1; if (G.t - f.b > 3) continue;
-      const lostB = !W.toldB && G.log.some(e => e.k === 'out' && e.b === f.from && (gs.some(x => x.k === 'allalive') || (gs.some(x => x.k === 'nokoyou') && e.a === PLAYER))); if (lostB) W.toldB = true;
-      toast(TEAM_NAMES[f.from] + (lostB ? ' is out, and a star went with it.' : ' is out.') + ' Its crown time goes to ' + (f.to === PLAYER ? 'you.' : TEAM_NAMES[f.to] + '.'), TEAM_COLORS[f.to], f.to);
+      const by = G.lastTaker[f.from], lostB = !W.toldB && (gs.some(x => x.k === 'allalive') || (gs.some(x => x.k === 'nokoyou') && by === PLAYER)); if (lostB) W.toldB = true;
+      const R = TEAM_NAMES[f.from], col = f.to >= 0 ? f.to : f.from;
+      if (f.to === PLAYER && by !== PLAYER && by >= 0) toast(TEAM_NAMES[by] + ' knocked ' + R + ' out, so its crown time goes to you.' + (lostB ? ' A star went with it.' : ''), TEAM_COLORS[PLAYER], PLAYER);
+      else if (f.to < 0) toast(R + ' is out, and its crown time is gone.' + (lostB ? ' A star went with it.' : ''), TEAM_COLORS[f.from], f.from);
+      else toast(R + (lostB ? ' is out, and its crown time goes to ' : ' is out, so its crown time goes to ') + (f.to === PLAYER ? 'you.' : TEAM_NAMES[f.to] + '.') + (lostB ? ' A star went with it.' : ''), TEAM_COLORS[col], col);
     }
     if (!W.toldB) { const out = G.log.find(e => e.k === 'out' && e.b !== PLAYER && (gs.some(x => x.k === 'allalive') || (gs.some(x => x.k === 'nokoyou') && e.a === PLAYER)));
       if (out) { W.toldB = true; toast(TEAM_NAMES[out.b] + ' is out, and a star went with it.', TEAM_COLORS[out.b], out.b); } }
@@ -14285,7 +14289,7 @@ function renderInfo() {
       `<div class="ib"><i style="width:${Math.round(100 * hp / maxHp)}%;background:${col}"></i></div>` +
       `<div class="il">Health ${Math.round(hp)} / ${maxHp} &middot; Defenders ${def}</div>`) +
     (G.ice && !S && G.ice.of[n.id] >= 0 ? (f => `<div class="il">Ice ${f.w} of ${Math.max(0, Math.floor(f.lim))}${f.crackT != null ? ' &middot; cracking' : f.cracks ? ' &middot; cracked' : ''}</div>`)(G.ice.floes[G.ice.of[n.id]]) : G.ice && !S ? `<div class="il">Solid ground</div>` : '') +      // 50.7.15: Thin Ice: the floe's weight and limit (DC's words)
-    (sp ? `<div>${sp.text}</div>` : '') + (n.crown ? `<div>${G.crown2 >= 0 ? 'Hold both crowns' : 'Hold the crown'} for ${kothGoal(PLAYER)} seconds in total to win.${G.kothRival ? ` Rivals need ${G.kothRival}.` : ''}${G.wander ? ` It moves after ${G.wander.stint} seconds banked here.` : ''}</div>` : '') +
+    (sp ? `<div>${sp.text}</div>` : '') + (n.crown ? `<div>${G.crown2 >= 0 ? 'Hold both crowns' : 'Hold the crown'} for ${kothGoal(PLAYER)} seconds in total to win.${G.kothRival ? ` Rivals need ${G.kothRival}.` : ''}${G.wander ? ` It moves once someone banks ${G.wander.stint} seconds here.` : ''}</div>` : '') +
     (G.wander && n.id === G.wander.next && !n.crown ? `<div>The crown moves here next.</div>` : '');      // 50.8.1: Wandering Crown (DC's words)
 }
 function positionInfo() {
@@ -15558,4 +15562,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.8.1, from source sha256 9cc839887ae03dab -->
+<!-- Aiced build 50.8.1, from source sha256 4166db3c7fc7633f -->

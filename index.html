@@ -1192,7 +1192,7 @@ const THIN_GREEN = { smart: 1, spawn: 1.15, margin: 1.6, frac: 0.8, interval: [2
 const CROWN4_AI = { wander: { after: 20, ahead: 2.6, leader: 1.4, stage: 0.5 } };      // 50.8.1: T4_M1 (Wandering Crown): every rival's crown terms (wanderThink, aiThink): once anyone's stint passes after s the next spot scores +ahead (and is reinforced, stage of the army near it, once a period, if it holds it); the crown scores +leader while its holder leads overall
 const CROWN4_RED = { smart: 1, spawn: 1.1, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6, crownMargin: 1.0, crownFrac: 1 };      // AC's spec: the harder dial for first contact, Hot Seat's crown boldness
 const CROWN4_YELLOW = { smart: 1, spawn: 1.1, margin: 1.4, frac: 0.8, interval: [2, 3.5], firstThink: 6, crownMargin: 1.0, crownFrac: 1 };
-const SUPPLY4_AI = { supply: { cutter: 1.0, mend: 1.0, guard: 1.2, guardR: 700 } };      // 50.8.2: T4_M2 (Supply Lines): the rival's supply terms (aiThink, supplyGuard): cutter per base its fall cuts off, mend per own base a capture joins again, guard: its throat's garrison against your troops within guardR of road
+const SUPPLY4_AI = { supply: { cutter: 1.0, mend: 1.0, guard: 1.2, guardR: 700, wave: { min: 2, gap: 4, retarget: 12 }, followup: 1.5, home: 1 } };      // 50.8.2: T4_M2 (Supply Lines): the rival's supply terms (aiThink, supplyGuard): cutter per base its fall cuts off, mend per own base a capture joins again, guard: its throat's garrison against your troops within guardR of road
 const SUPPLY4_RED = { smart: 1, spawn: 1.1, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6 };      // AC's spec
 const DELTA4_AI = { river: { stack: 24, rock: 1.5 } };      // 50.8.3: T4_M3 (Undertow): the rival's river terms (riverThink, aiThink): it stacks the rock to stack troops before the wave; the rock scores +rock while it isn't its own
 const DELTA4_RED = { smart: 1, spawn: 1.0, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6 };      // AC's spec (spawn 1.0: the map favours Red)
@@ -1268,13 +1268,13 @@ const SCENARIOS = [
     rule: "Only bases joined to home through your own bases count toward your army limit. Over it, your bases lose 2 troops a second, cut-off ones first. Lose your home and nothing is joined.",      // WC's first-contact draft (Dec 30, T4_Sealed\T4_M11_TEXT_SEALED.md): 5 lines at 360
     objective: { type: 'conquest', text: 'Take every base' },
     stars: [{ k: "time", v: 360, t: "Take every base in under 6:00" }, { k: "cutmax", v: 3, t: "Never have more than 3 of your bases cut off at once" }, { k: "cutdeep", v: 5, t: "Cut off 5 of {R}'s bases at once" }] },      // A from the sims (reader's median win x1.2)
-  // 50.8.3: Tier 4's third level, Undertow (AC's spec, draft 1: currents with a toll on a river delta). Text: DC's placeholders until WC's sealed draft.
+  // 50.8.3: Tier 4's third level, Undertow (AC's spec, draft 1: currents with a toll on a river delta). Text: WC's sealed first-contact draft (Dec 31).
   { id: 'delta4', tier: 4, name: "Undertow", desc: "{R} lives upstream.",
     size: 'small', teams: 2, active: [0, 1], shape: 'islands', map: 'delta4', face: 'wide', diff: 'easy', seed: 9403, fair: true, mods: {}, specials: false,
     aiTune: DELTA4_AI, teamTune: { 1: DELTA4_RED }, river: { fast: 1.6, slow: 0.6, every: 3, upCost: 1.5 },      // the river rule's dials (riverNew): speed with and against, every n-th troop climbing is lost, the route cost of a climb
-    rule: "Five roads are rivers. With the current, troops move fast. Against it, they move slowly, and 1 in 3 don't make it.",      // DC's placeholder (WC's draft to come)
+    rule: "Five roads are rivers, and the arrows show which way they run. Troops riding the current move fast and arrive whole, but troops fighting it crawl, and the undertow takes 1 in 3.",      // WC's first-contact draft (Dec 31, T4_Sealed\T4_M14_TEXT_SEALED.md)
     objective: { type: 'conquest', text: 'Take every base' },
-    stars: [{ k: "time", v: 360, t: "Take every base in under 6:00" }, { k: "undertow", v: 30, t: "Lose no more than 30 troops to the undertow" }, { k: "holdtime", base: 5, v: 90, t: "Hold the rapids rock for 90 seconds in total" }] },      // A and B from the sims
+    stars: [{ k: "time", v: 360, t: "Take every base in under 6:00" }, { k: "undertow", v: 30, t: "Lose no more than 30 troops to the undertow" }, { k: "holdtime", base: 5, v: 90, t: "Hold the rock where the rivers meet for 90 seconds in total" }] },      // A and B from the sims
   // 50.6.0: the old Tier 3 and Tier 4 levels (Forge wars, Last stand; Blackout, Double crown, Fortress ring, Aftershock) retired here (Henry, Nov 5): written into the challenge toolbox's section 7; their engine parts stay. Tiers 3 and 4 are rebuilt from scratch in 50.7 and 50.8.
 ];
 // ---- Practice lessons (How to play). 50.4.2: one lesson, the guided match, rebuilt (spec GUIDED_MATCH_SPEC_50.4.md, text GUIDED_MATCH_TEXT_FINAL.md).
@@ -1464,7 +1464,7 @@ STATIC_MAPS.supply4 = { id: 'supply4', w: 1500, h: 1000, size: 'small',      // 
   nodes: [[230,880],[480,905],[760,895],[1010,900],[1270,870],[215,670],[290,420],[765,700],[705,440],[1290,680],[1225,430],[235,95],[485,130],[760,90],[1020,120],[1285,85],[520,335],[470,600],[990,320],[1050,585]],
   edges: [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[2,7],[7,8],[4,9],[9,10],[11,12],[12,13],[13,14],[14,15],[12,16],[16,17],[14,18],[18,19],[6,16],[17,7],[8,18],[19,9],[6,11],[8,13],[10,15],[17,1],[19,3]],
   bridges: [[6,16],[17,7],[8,18],[19,9],[6,11],[8,13],[10,15],[17,1],[19,3]],
-  starts: [0,14], specials: {}, shape: 'islands',
+  starts: [0,14], owned: { 15: 1 }, specials: {}, shape: 'islands',
   garrison: {"0":10,"1":8,"2":8,"3":8,"4":8,"5":9,"6":10,"7":9,"8":10,"9":9,"10":10,"11":8,"12":8,"13":8,"14":10,"15":8,"16":9,"17":10,"18":9,"19":10} };
 STATIC_MAPS.supply4.deco = { kind: 'islands', groups: [0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1], hulls: [[[356,374],[348,364],[340,356],[330,350],[319,345],[308,341],[295,340],[283,340],[270,343],[257,348],[245,354],[235,361],[227,370],[220,380],[215,391],[212,403],[210,415],[210,428],[206,452],[196,486],[181,531],[161,587],[147,632],[140,666],[138,690],[143,704],[147,725],[149,753],[150,789],[149,832],[151,868],[156,896],[164,918],[174,932],[197,944],[232,953],[278,959],[337,963],[384,967],[420,971],[445,976],[459,981],[473,984],[486,984],[499,982],[512,978],[533,974],[562,971],[600,969],[645,967],[682,967],[711,968],[731,970],[742,974],[754,975],[766,975],[778,973],[790,970],[808,967],[833,965],[865,965],[903,966],[934,967],[959,970],[978,973],[991,978],[1004,979],[1017,979],[1031,976],[1045,970],[1066,965],[1094,960],[1127,955],[1168,950],[1202,947],[1230,946],[1250,947],[1265,949],[1279,948],[1294,944],[1308,936],[1322,926],[1334,907],[1342,880],[1347,844],[1349,801],[1352,765],[1356,735],[1360,712],[1366,696],[1368,680],[1367,665],[1362,651],[1355,636],[1347,616],[1338,590],[1328,557],[1318,519],[1311,486],[1306,460],[1304,440],[1305,426],[1302,413],[1298,400],[1290,387],[1280,375],[1267,365],[1252,359],[1235,356],[1215,356],[1198,360],[1182,368],[1169,381],[1158,397],[1154,424],[1157,460],[1168,507],[1185,564],[1198,617],[1207,665],[1210,709],[1209,749],[1199,780],[1179,802],[1149,815],[1110,820],[1077,823],[1052,824],[1033,823],[1020,820],[1009,819],[997,820],[987,822],[977,826],[961,828],[940,830],[912,830],[879,829],[856,820],[842,803],[837,777],[842,743],[843,714],[842,690],[838,671],[831,657],[823,637],[815,609],[806,575],[797,534],[790,500],[785,472],[783,451],[784,437],[783,424],[780,412],[775,400],[768,390],[760,381],[750,374],[738,368],[725,363],[711,361],[697,362],[683,365],[668,371],[655,380],[645,390],[636,403],[630,418],[630,443],[635,479],[646,525],[663,582],[676,635],[685,683],[690,728],[691,769],[682,799],[662,820],[631,832],[589,833],[556,833],[530,832],[512,830],[503,827],[492,825],[481,824],[469,826],[457,828],[438,829],[414,829],[384,827],[348,823],[321,810],[303,786],[294,752],[294,708],[297,666],[303,624],[312,584],[323,545],[334,513],[344,488],[352,471],[359,460],[365,449],[368,436],[369,423],[369,409],[366,396],[362,384]],[[790,18],[775,13],[760,11],[746,12],[733,15],[720,21],[695,27],[657,33],[606,40],[542,46],[484,50],[433,50],[388,48],[350,42],[318,37],[292,31],[271,26],[257,20],[243,16],[231,14],[220,15],[210,17],[201,21],[191,27],[182,34],[174,42],[167,53],[162,65],[159,79],[157,95],[158,110],[163,125],[170,138],[180,150],[202,161],[236,170],[282,177],[340,182],[384,198],[415,223],[433,258],[437,303],[439,347],[437,391],[432,434],[424,476],[417,511],[409,540],[402,562],[396,577],[392,591],[390,605],[391,618],[395,629],[399,640],[405,649],[411,657],[419,664],[429,669],[442,673],[457,675],[475,676],[492,674],[507,667],[520,658],[532,644],[541,631],[547,616],[549,602],[548,587],[549,565],[552,536],[558,501],[566,459],[573,424],[581,395],[588,373],[594,358],[597,337],[595,311],[589,280],[579,243],[581,214],[596,192],[623,179],[662,173],[705,170],[753,169],[804,170],[859,174],[899,186],[922,206],[929,235],[920,272],[915,304],[914,329],[917,349],[924,362],[932,383],[940,411],[949,446],[958,489],[966,524],[970,554],[973,576],[973,593],[974,607],[977,619],[982,629],[988,638],[995,645],[1004,651],[1014,657],[1025,662],[1036,665],[1048,666],[1060,665],[1072,663],[1083,659],[1093,653],[1103,646],[1111,638],[1118,628],[1123,616],[1127,604],[1129,590],[1129,576],[1127,563],[1122,551],[1116,540],[1108,520],[1100,493],[1091,459],[1082,416],[1075,374],[1072,331],[1072,288],[1075,245],[1093,212],[1125,187],[1172,173],[1233,167],[1281,160],[1317,151],[1340,140],[1350,128],[1357,115],[1362,100],[1363,85],[1361,69],[1358,55],[1353,43],[1346,32],[1338,24],[1329,17],[1319,11],[1310,7],[1300,5],[1289,4],[1277,6],[1263,10],[1249,15],[1228,21],[1200,27],[1165,32],[1123,38],[1076,41],[1024,41],[967,38],[906,33],[856,28],[817,23]]] };
 STATIC_MAPS.delta4 = { id: 'delta4', w: 1500, h: 1000, size: 'small',      // 50.8.3: AC's map (a river delta fanning down from Red's highlands; draft 1, Dec 30); currents [from, to] downstream
@@ -3064,7 +3064,7 @@ function wanderThink(team) {      // a Wandering Crown rival: once anyone's stin
 // troops a second from troops sitting at its own bases (cut-off bases first, the biggest first; then the biggest supplied garrison). Walkers and troops
 // attacking a base are never drained. The walk runs in recount (every tick; 20 bases).
 function supplyNew(o) {
-  return Object.assign({ drain: 2 }, o, { acc: [0, 0, 0, 0, 0], cut: [0, 0, 0, 0, 0], peak: [0, 0, 0, 0, 0], drained: [0, 0, 0, 0, 0], cuts: [], rejoins: [], lost: [], lastTake: -1 });
+  return Object.assign({ drain: 2 }, o, { acc: [0, 0, 0, 0, 0], cut: [0, 0, 0, 0, 0], peak: [0, 0, 0, 0, 0], drained: [0, 0, 0, 0, 0], cuts: [], rejoins: [], lost: [], waves: [], lastTake: -1 });
 }
 function supplyReach(team, without, plus) {      // the bases joined to team's home through its own bases (without: treat as lost; plus: treat as its own)
   const nodes = G.nodes, h = G.homes[team], on = new Uint8Array(nodes.length);
@@ -3126,14 +3126,39 @@ function supplyGuard(team) {      // the rival keeps troops on its throat (its b
   const T = G.teams[team], SD = T.diff.supply, nodes = G.nodes, S = statArrays();
   if (!SD.guard || G.t - (T.sGuardT || -99) < 6) return;
   let th = -1, tc = 2; for (const n of nodes) if (n.owner === team && n.id !== G.homes[team]) { const c = supplyCut(n.id); if (c > tc) { tc = c; th = n.id; } }
-  if (th < 0) return;
-  const rl = routeLens(nodes, th); let foe = 0, mine = 0;
-  for (const t of G.troops) {
-    if (t.team === team) { if (finalDest(t) === th) mine += S.st[team + 1]; continue; }
-    if (t.team < 0) continue; const at = t.path.length ? finalDest(t) : t.home;
-    if (at === th || (rl[at] <= SD.guardR && rl[at] > 0)) foe += S.st[t.team + 1];
+  const hm = G.homes[team], spots = SD.home && hm >= 0 && nodes[hm].owner === team ? [hm, th] : [th];      // fixed in place (Dec 31): its home first (losing it cuts everything), then its throat
+  for (const v of spots) {
+    if (v < 0) continue;
+    const rl = routeLens(nodes, v); let foe = 0, mine = 0;
+    for (const t of G.troops) {
+      if (t.team === team) { if (t.path.length ? finalDest(t) === v : t.home === v) mine += S.st[team + 1]; continue; }
+      if (t.team < 0) continue; const at = t.path.length ? finalDest(t) : t.home;
+      if (at === v || (rl[at] <= SD.guardR && rl[at] > 0)) foe += S.st[t.team + 1];
+    }
+    if (foe > 3 && mine < foe * SD.guard) { if (command(team, v, v === hm ? 0.8 : 0.5, t => !t.path.length && t.home !== v && nodes[t.home].owner === team, SD.guardR * 1.3)) { T.sGuardT = G.t; return; } }
   }
-  if (foe > 3 && mine < foe * SD.guard) { if (command(team, th, 0.5, t => !t.path.length && t.home !== th && nodes[t.home].owner === team, SD.guardR * 1.3)) T.sGuardT = G.t; }
+}
+function supplyWave(team) {      // fixed in place (AC, Dec 31): the cutter strikes in one wave. Red picks the foe base whose fall cuts most (at least wave.min) that it can reach
+  // from a base it owns, stacks at that facing base, and strikes with the whole stack once it beats the target's guard x margin. If the target firms up while it
+  // stacks (wave.retarget s), it picks again. Returns true when it gave an order this think (the rest of the think waits).
+  const T = G.teams[team], WV = T.diff.supply.wave, nodes = G.nodes, S = statArrays(), st = S.st[team + 1], SP = G.supply;
+  const guardOf = v => { let d = 0; const o = nodes[v].owner; for (const t of G.troops) if (t.team === o && t.team >= 0 && !t.path.length && t.home === v) d += S.st[t.team + 1]; return d; };
+  const stackAt = f => { let k = 0; for (const t of G.troops) if (t.team === team && !t.path.length && t.home === f) k++; return k; };
+  const pick = () => { let best = null;
+    for (const n of nodes) { const o = n.owner; if (o < 0 || o === team || !G.teams[o].alive) continue; const c = supplyCut(n.id); if (c < WV.min) continue;
+      for (const f of n.adj) if (nodes[f].owner === team) { const sc = c * 10 - guardOf(n.id) / 4 + stackAt(f) / 8; if (!best || sc > best.sc) best = { v: n.id, f, sc, c }; }
+      for (const u of n.adj) if (nodes[u].owner < 0) for (const f of nodes[u].adj) if (nodes[f].owner === team) { const sc = c * 10 - 6 - guardOf(u) / 4 + stackAt(f) / 8; if (!best || sc > best.sc) best = { v: u, f, sc, c, via: n.id }; } }      // the approach: the free base beside it first
+    return best; };
+  let W = T.sWave;
+  if (W && (nodes[W.v].owner === team || nodes[W.f].owner !== team || (W.via == null ? (nodes[W.v].owner < 0 || supplyCut(W.v) < WV.min) : nodes[W.via].owner === team || nodes[W.via].owner < 0))) W = T.sWave = null;
+  if (W && G.t - W.t0 > WV.retarget) { const b = pick(); if (b && (b.v !== W.v || b.f !== W.f)) W = T.sWave = null; else if (W) W.t0 = G.t; }
+  if (!W) { const b = pick(); if (!b) return false; W = T.sWave = { v: b.v, f: b.f, via: b.via, t0: G.t }; }
+  const have = stackAt(W.f), def = guardOf(W.v);
+  if (have * st >= def * T.diff.margin + nodes[W.v].hp / 60 + 2 && have >= 6) {
+    if (command(team, W.v, 1, t => !t.path.length && t.home === W.f)) { SP.waves.push([+G.t.toFixed(1), team, W.f, W.v, have, W.via == null ? supplyCut(W.v) : -1]); T.sWave = null; T.sWaveT = G.t; return true; }
+  }
+  if (G.t - (T.sStackT == null ? -99 : T.sStackT) >= WV.gap && command(team, W.f, 0.7, t => !t.path.length && t.home !== W.f && nodes[t.home].owner === team)) { T.sStackT = G.t; return true; }
+  return false;
 }
 
 // ---- 50.8.3: Undertow (T4_M3). Five roads are currents. A leg with the current runs at river.fast and free; against it at river.slow, and every
@@ -3312,6 +3337,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
   if (G.wander && D.wander) wanderThink(team);      // 50.8.1
   if (G.supply && D.supply) supplyGuard(team);      // 50.8.2
   if (G.river && D.river) riverThink(team);      // 50.8.3
+  if (G.supply && D.supply && D.supply.wave && supplyWave(team)) return;      // 50.8.2 (fixed in place): the cutter's wave
   let bAllow = null, bPrey = -1, bLead = -1;           // BOUNTY (49.1.1): everyone hunts the crown holder; the crown holder hunts the runner-up
   const TRc = G.truce, SLP = asleep(team), tNeu = (!!TRc && TRc.end == null) || SLP;      // 50.5.5: Truce: neutral bases only while it lasts; after it, Bounty's hunt for the leader (50.5.9: Manhunt's sleeper too)
   const PCT = !!(G.pact && G.pact.includes(team)), ZN = SLP ? new Set(G.hunt.zone) : null;      // 50.5.9: Manhunt: the pact's rivals hunt only you; the sleeper stays in its zone
@@ -3577,7 +3603,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
       if (nodes[v].crown) sc += 1.0 + 2.2 * (o >= 0 && o !== team ? G.teams[o].hill / kothGoal(o) : 0);   // and everyone chases whoever is close to winning
       if (hopCrown && hopCrown[v] >= 0) sc += 1.6 * Math.max(0, 1 - hopCrown[v] / 7);                         // and heads for it: bases on the way count extra
       if (G.river && D.river && v === G.river.rock && o !== team) sc += D.river.rock;      // 50.8.3: the rock
-      if (G.supply && D.supply) { if (o >= 0 && o !== team) sc += D.supply.cutter * supplyCut(v); sc += D.supply.mend * supplyMend(v, team); }      // 50.8.2: cutter (your throat), mend (its own cut point)
+      if (G.supply && D.supply) { if (o >= 0 && o !== team) sc += D.supply.cutter * supplyCut(v); sc += D.supply.mend * supplyMend(v, team); if (D.supply.followup && o >= 0 && o !== team && !nodes[v].sup) sc += D.supply.followup; }      // 50.8.2: cutter (your throat), mend (its own cut point), followup (a foe base already cut off, while it drains)
       if (WD) { if (wAhead && v === G.wander.next) sc += WD.ahead; if (nodes[v].crown && o >= 0 && o !== team && o === wLead) sc += WD.leader; }      // 50.8.1: the next spot (ahead), the leader's crown (leader)
       if (far) sc += AW.bonus;
       if (NS && v === NS.heart && o !== team && def < armyAll4) sc += NS.bonus;      // 50.7.1: the Heart, once its cost is under the army
@@ -10204,8 +10230,8 @@ function hud() {
     G.truce.told = true;
     if (G.t - G.truce.end < 3) { banner('THE TRUCE IS OVER', '#ffcd30'); toast('The truce is over. Every base is fair game.', '#ffcd30'); shake(8); truceCue(); }
   }
-  if (G.river && !watching) {      // 50.8.3: Undertow: the first send against a current (DC's words, WC to check)
-    for (const f of G.fx) { if (f.k !== 'upstream' || f.rSeen) continue; f.rSeen = 1; if (G.t - f.b > 3) continue; toast('Against the current, 1 in 3 don\'t make it.', '#5fb4ff'); }
+  if (G.river && !watching) {      // 50.8.3: Undertow: the first send against a current (WC's draft words)
+    for (const f of G.fx) { if (f.k !== 'upstream' || f.rSeen) continue; f.rSeen = 1; if (G.t - f.b > 3) continue; toast('Against the current, the undertow takes 1 in 3.', '#5fb4ff'); }
   }
   if (G.supply && !watching) {      // 50.8.2: Supply Lines: a cut (yours, the rival's), and star B lost (WC's words, Dec 30)
     const S = G.supply, sc = SCENARIOS.find(x => x.id === G.scenarioId), gs = sc ? sc.stars : [], cm = gs.find(x => x.k === 'cutmax');
@@ -13878,7 +13904,7 @@ function goalState(g, P) {
     case 'kos': { const k = G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : 0; return k >= g.v ? { s: 'ok', n: '' } : { s: 'pending', n: `${k} of ${g.v}` }; }      // 50.7.15
     case 'allalive': return starMet(g) ? { s: 'pending', n: '' } : { s: 'fail', n: 'missed' };      // 50.8.1
     case 'nokoyou': return starMet(g) ? { s: 'pending', n: '' } : { s: 'fail', n: 'missed' };      // 50.8.1
-    case 'undertow': { if (!starMet(g)) return { s: 'fail', n: 'missed' }; const k = G.river ? G.river.toll[PLAYER] : 0; return { s: 'pending', n: k ? `${k} lost` : '' }; }      // 50.8.3 (DC's words)
+    case 'undertow': { if (!starMet(g)) return { s: 'fail', n: 'missed' }; const k = G.river ? G.river.toll[PLAYER] : 0; return { s: 'pending', n: k ? `${k} lost` : '' }; }      // 50.8.3 (WC's draft words)
     case 'holdtime': { if (starMet(g)) return { s: 'ok', n: '' }; const k = G.river ? Math.floor(G.river.rockTime[PLAYER] + 1e-6) : 0; return { s: 'pending', n: k ? `${k} of ${g.v} s` : '' }; }      // 50.8.3
     case 'cutmax': { if (!starMet(g)) return { s: 'fail', n: 'missed' }; const S = G.supply; return { s: 'pending', n: S && S.cut[PLAYER] ? `${S.cut[PLAYER]} cut off now` : '' }; }      // 50.8.2 (DC's words)
     case 'cutdeep': { if (starMet(g)) return { s: 'ok', n: '' }; const S = G.supply, b = S ? Math.max(...G.teams.filter(T => T.i !== PLAYER).map(T => S.peak[T.i])) : 0; return { s: 'pending', n: b ? `best ${b}` : '' }; }      // 50.8.2
@@ -14523,7 +14549,7 @@ function renderInfo() {
     (G.ice && !S && G.ice.of[n.id] >= 0 ? (f => `<div class="il">Ice ${f.w} of ${Math.max(0, Math.floor(f.lim))}${f.crackT != null ? ' &middot; cracking' : f.cracks ? ' &middot; cracked' : ''}</div>`)(G.ice.floes[G.ice.of[n.id]]) : G.ice && !S ? `<div class="il">Solid ground</div>` : '') +      // 50.7.15: Thin Ice: the floe's weight and limit (DC's words)
     (sp ? `<div>${sp.text}</div>` : '') + (n.crown ? `<div>${G.crown2 >= 0 ? 'Hold both crowns' : 'Hold the crown'} for ${kothGoal(PLAYER)} seconds in total to win.${G.kothRival ? ` Rivals need ${G.kothRival}.` : ''}${G.wander ? ` It moves once someone banks ${G.wander.stint} seconds here.` : ''}</div>` : '') +
     (G.wander && n.id === G.wander.next && !n.crown ? `<div>The crown moves here next.</div>` : '') +
-    (G.river && G.river.cur.some(c => c[0] === n.id) ? `<div>Downstream from here: fast, and nobody is lost.</div>` : '') + (G.river && G.river.cur.some(c => c[1] === n.id) ? `<div>Upstream from here: 1 in 3 lost.</div>` : '') +      // 50.8.3 (DC's words)
+    (G.river && G.river.cur.some(c => c[0] === n.id) ? `<div>Troops ride the river down from here, fast and whole.</div>` : '') + (G.river && G.river.cur.some(c => c[1] === n.id) ? `<div>Troops climbing the river from here lose 1 in 3.</div>` : '') +      // 50.8.3 (WC's draft words)
     (G.supply && n.owner >= 0 && !n.sup ? `<div>${n.owner === PLAYER ? 'Cut off from home, so it doesn\'t grow or count toward your army limit.' : 'Cut off from ' + TEAM_NAMES[n.owner] + '\'s home, so it doesn\'t grow or count toward its army limit.'}</div>` : '');      // 50.8.2 (WC's words)      // 50.8.1: Wandering Crown (DC's words)
 }
 function positionInfo() {
@@ -14621,7 +14647,7 @@ function xlTick() {
 function xlSave() { XL.saved = performance.now(); try { if (XL.log) localStorage.setItem('ice-xlog-cur', JSON.stringify(XL.log)); } catch (_) {} }
 function xlFinish() {
   if (watching || !XL.log || XL.g !== G) return;
-  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, crown4: G.wander ? { stints: G.wander.stints.concat(G.wander.per.map((v, i) => v > 0 ? [+G.wander.t0.toFixed(1), G.crown, i, +v.toFixed(1), false] : null).filter(Boolean)), jumps: G.wander.jumps.slice(), picks: G.wander.picks.slice(), inherit: G.wander.inherit.slice(), totals: G.wander.totals.slice(), next: G.wander.next, kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]), lostAt: G.wander.lost.slice(), crownTakes: G.log.filter(e => e.k === 'crown').map(e => [+e.t.toFixed(1), e.a, e.b]) } : null, river: G.river ? { legs: G.river.legs.slice(), toll: G.river.toll.slice(), rockTime: G.river.rockTime.map(v => +v.toFixed(1)), floods: G.river.floods.slice(), lostAt: G.river.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, supply4: G.supply ? { cuts: G.supply.cuts.slice(), rejoins: G.supply.rejoins.slice(), drained: G.supply.drained.slice(), peak: G.supply.peak.slice(), lostAt: G.supply.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
+  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, crown4: G.wander ? { stints: G.wander.stints.concat(G.wander.per.map((v, i) => v > 0 ? [+G.wander.t0.toFixed(1), G.crown, i, +v.toFixed(1), false] : null).filter(Boolean)), jumps: G.wander.jumps.slice(), picks: G.wander.picks.slice(), inherit: G.wander.inherit.slice(), totals: G.wander.totals.slice(), next: G.wander.next, kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]), lostAt: G.wander.lost.slice(), crownTakes: G.log.filter(e => e.k === 'crown').map(e => [+e.t.toFixed(1), e.a, e.b]) } : null, river: G.river ? { legs: G.river.legs.slice(), toll: G.river.toll.slice(), rockTime: G.river.rockTime.map(v => +v.toFixed(1)), floods: G.river.floods.slice(), lostAt: G.river.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, supply4: G.supply ? { cuts: G.supply.cuts.slice(), rejoins: G.supply.rejoins.slice(), drained: G.supply.drained.slice(), peak: G.supply.peak.slice(), waves: G.supply.waves.slice(), lostAt: G.supply.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
   xlSave();
 }
 function xlPre(n, from) {
@@ -15796,4 +15822,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.8.3, from source sha256 d5c6efc60d512eb4 -->
+<!-- Aiced build 50.8.3, from source sha256 b127205b21171d55 -->

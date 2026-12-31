@@ -814,7 +814,7 @@ body:has(#menu.shopOn:not([hidden])) #hud { visibility: hidden; }     /* Styles 
       <p class="newhere" id="newHere" hidden>New here? Check <b>How to Play</b>.</p>
       <p class="qualnote" id="qualNote" hidden></p>
     </div>
-    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.8.3 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
+    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.8.4 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
     <div class="homeR">
       <button id="bPlay" class="primary big" data-go="scrPlay">Play</button>
       <button class="ghost big2 shopbtn" id="bShop" data-go="scrShop">Shop<i id="shopDot"></i></button>
@@ -1196,6 +1196,8 @@ const SUPPLY4_AI = { supply: { cutter: 1.0, mend: 1.0, guard: 1.2, guardR: 700, 
 const SUPPLY4_RED = { smart: 1, spawn: 1.1, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6 };      // AC's spec
 const DELTA4_AI = { river: { stack: 24, rock: 1.5 } };      // 50.8.3: T4_M3 (Undertow): the rival's river terms (riverThink, aiThink): it stacks the rock to stack troops before the wave; the rock scores +rock while it isn't its own
 const DELTA4_RED = { smart: 1, spawn: 1.0, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6 };      // AC's spec (spawn 1.0: the map favours Red)
+const TUNNEL4_AI = { delver: { after: 60, bonus: 1.5, guard: 1.0, every: 6 } };      // 50.8.4: T4 Secret Tunnels: the rival's delver term (AC's spec; after 60 s: AC's call, Dec 31): it knows the tunnels from delver.after s
+const TUNNEL4_RED = { smart: 1, spawn: 1.1, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6 };      // AC's spec
 const KEYS_RED = { smart: 1, spawn: 1, margin: 1.4, frac: 0.8, interval: [2, 3.5], firstThink: 8, gate: { lever: 1.0, behind: 0.25, toward: 0.6, def: 0.8 } };      // 50.7.10: T3_M2's rival (the level that replaced Follow the Leader): M7's rival with an early first think; gate: its lever terms (aiThink)
 const LOADED_AI = { smart: 1, spawn: 0.3, margin: 2.6, interval: [6, 9] };         // T1_M3's rival (50.0.9, Bases Loaded): punishes an empty base next to it (smart 1), slow to build and patient, so sending everything down one road costs bases but a newcomer can still win
 const BACK_BLUE = D => Object.assign({}, DIFF.normal, D.truce ? { truce: D.truce } : {}, D.ice ? { ice: D.ice, refuge: D.refuge } : {});      // 50.7.15: and Thin Ice's ice terms      // 50.6.1: blue's AI in a level's backdrop (behind its brief): Normal, plus the level's truce grab numbers; never the rival's own dials
@@ -1275,6 +1277,13 @@ const SCENARIOS = [
     rule: "Five roads are rivers, and the arrows show which way they run. Troops riding the current move fast and arrive whole, but troops fighting it crawl, and the undertow takes 1 in 3.",      // WC's first-contact draft (Dec 31, T4_Sealed\T4_M14_TEXT_SEALED.md)
     objective: { type: 'conquest', text: 'Take every base' },
     stars: [{ k: "time", v: 360, t: "Take every base in under 6:00" }, { k: "undertow", v: 30, t: "Lose no more than 30 troops to the undertow" }, { k: "holdtime", base: 5, v: 90, t: "Hold the rock where the rivers meet for 90 seconds in total" }] },      // A and B from the sims
+  // 50.8.4: Tier 4's fourth built level, Secret Tunnels (AC's spec, draft 1: Henry's Oct roundup idea as a hand-made level). On the TEMPORARY Tier 5 card (overflow, not a real Tier 5).
+  { id: 'tunnel4', tier: 5, name: "Secret Tunnels", desc: "{R} knows the way under.",
+    size: 'small', teams: 2, active: [0, 1], shape: 'islands', map: 'tunnel4', face: 'wide', diff: 'easy', seed: 9413, fair: true, mods: {}, specials: false,
+    aiTune: TUNNEL4_AI, teamTune: { 1: TUNNEL4_RED }, tunnels: {},      // the tunnel rule (tunnelNew); the pairing is drawn per run
+    rule: "Six bases are tunnel mouths, joined in pairs underground. {R} knows where each comes out, and you learn when troops first come up. Tap the arch of a mouth you hold to send troops down.",      // WC's first-contact draft (Dec 31, T4_Sealed\T4_M13_TEXT_SEALED.md)
+    objective: { type: 'conquest', text: 'Take every base' },
+    stars: [{ k: "time", v: 390, t: "Take every base in under 6:30" }, { k: "tunnels", v: 2, t: "Be first through 2 of the 3 tunnels" }, { k: "notunnel", t: "Never lose a base to troops that came through a tunnel" }] },      // A from the sims
   // 50.6.0: the old Tier 3 and Tier 4 levels (Forge wars, Last stand; Blackout, Double crown, Fortress ring, Aftershock) retired here (Henry, Nov 5): written into the challenge toolbox's section 7; their engine parts stay. Tiers 3 and 4 are rebuilt from scratch in 50.7 and 50.8.
 ];
 // ---- Practice lessons (How to play). 50.4.2: one lesson, the guided match, rebuilt (spec GUIDED_MATCH_SPEC_50.4.md, text GUIDED_MATCH_TEXT_FINAL.md).
@@ -1321,7 +1330,7 @@ function scenarioOpts(id) {
   const c = SCENARIOS.find(x => x.id === id); if (!c) return {};
   return { scenarioId: c.id, map: c.map, size: c.size, teams: c.teams, shape: c.shape, diff: c.diff, seed: c.seed, mods: c.mods, specials: c.specials,
     specialKinds: c.specialKinds, surround: c.surround, playerTroops: c.playerTroops, fair: c.fair, persona: c.persona, objective: c.objective, stars: c.stars,
-    aiTune: c.aiTune, hpMul: c.hpMul, fogScale: c.fogScale, quake: c.quake, crowns: c.crowns, kothTarget: c.kothTarget, kothRival: c.kothRival, oneArmy: c.oneArmy, truce: c.truce, active: c.active, teamTune: c.teamTune, pact: c.pact, hunt: c.hunt, nest: c.nest, echo: c.echo, gates: c.gates, ice: c.ice, wander: c.wander, supply: c.supply, river: c.river };
+    aiTune: c.aiTune, hpMul: c.hpMul, fogScale: c.fogScale, quake: c.quake, crowns: c.crowns, kothTarget: c.kothTarget, kothRival: c.kothRival, oneArmy: c.oneArmy, truce: c.truce, active: c.active, teamTune: c.teamTune, pact: c.pact, hunt: c.hunt, nest: c.nest, echo: c.echo, gates: c.gates, ice: c.ice, wander: c.wander, supply: c.supply, river: c.river, tunnels: c.tunnels };
 }
 function starMet(g) {
   const P = G.teams[PLAYER];
@@ -1344,6 +1353,8 @@ function starMet(g) {
     case 'alljumps': return !!G.wander && G.wander.jumps.every(j => j[3] === PLAYER);      // 50.8.1: every crown jump yours
     case 'undertow': return !!G.river && G.river.toll[PLAYER] <= g.v;      // 50.8.3: at most v of your troops lost to the undertow
     case 'holdtime': return !!G.river && G.river.rockTime[PLAYER] >= g.v;      // 50.8.3: the rock (g.base) yours v s in total
+    case 'tunnels': { if (!G.tunnels) return false; let k = 0; for (const f of G.tunnels.first) if (f && f[1] === PLAYER) k++; return k >= g.v; }      // 50.8.4: first out of v tunnels
+    case 'notunnel': return !!G.tunnels && !G.tunnels.losses.length;      // 50.8.4: no base of yours taken by troops from a tunnel
     case 'cutmax': return !!G.supply && G.supply.peak[PLAYER] <= g.v;      // 50.8.2: never more than v of your bases cut off at once
     case 'cutdeep': return !!G.supply && G.teams.some(T => T.i !== PLAYER && G.supply.peak[T.i] >= g.v);      // 50.8.2: a rival's cut reaches v
     case 'ko': return G.teams.some(T => T.i !== PLAYER && T.active && !T.alive);
@@ -1475,6 +1486,13 @@ STATIC_MAPS.delta4 = { id: 'delta4', w: 1500, h: 1000, size: 'small',      // 50
   starts: [11,2], specials: {}, shape: 'islands',
   garrison: {"0":9,"1":9,"2":10,"3":9,"4":12,"5":14,"6":11,"7":9,"8":9,"9":9,"10":9,"11":10,"12":9,"13":9,"14":9,"15":12,"16":9,"17":9} };
 STATIC_MAPS.delta4.deco = { kind: 'islands', groups: [3,3,3,3,3,4,3,3,3,0,0,0,1,1,1,2,2,2], hulls: [[[730,484],[724,474],[717,464],[709,456],[699,449],[689,443],[677,439],[666,437],[654,436],[642,438],[630,441],[619,446],[608,454],[598,463],[588,478],[581,497],[574,521],[569,550],[563,575],[556,596],[549,613],[541,626],[534,641],[528,660],[524,682],[521,706],[517,728],[512,748],[505,765],[497,779],[492,793],[489,806],[489,819],[491,831],[495,842],[501,852],[508,862],[516,870],[527,877],[539,882],[553,885],[569,887],[584,886],[599,881],[612,874],[624,864],[634,852],[641,838],[645,823],[646,806],[650,787],[656,767],[664,745],[675,721],[683,700],[689,682],[691,666],[691,653],[694,638],[699,620],[708,599],[719,576],[728,556],[734,540],[737,526],[738,516],[737,506],[734,495]],[[924,486],[917,474],[908,464],[897,456],[883,449],[868,444],[853,442],[839,443],[826,446],[813,453],[802,461],[792,471],[784,484],[778,499],[776,517],[779,539],[786,564],[797,593],[805,618],[810,639],[813,657],[812,670],[814,683],[817,694],[821,705],[828,715],[833,730],[838,749],[842,774],[846,803],[850,827],[855,847],[862,861],[870,871],[878,879],[888,885],[899,890],[910,894],[923,895],[936,894],[950,890],[965,884],[978,875],[988,865],[997,852],[1003,837],[1005,819],[1003,797],[996,771],[986,742],[978,716],[973,695],[971,677],[971,663],[969,647],[965,628],[957,608],[947,585],[939,565],[935,548],[933,533],[934,522],[933,510],[930,498]],[[1117,401],[1094,376],[1072,357],[1052,345],[1034,338],[1018,338],[1003,341],[989,347],[977,355],[965,367],[957,379],[951,393],[948,408],[948,424],[950,438],[953,450],[958,460],[964,469],[974,478],[988,490],[1006,503],[1028,518],[1047,532],[1062,545],[1073,557],[1080,569],[1088,579],[1096,587],[1105,594],[1115,598],[1126,607],[1140,622],[1156,641],[1174,666],[1191,686],[1206,700],[1219,710],[1230,715],[1241,718],[1253,719],[1265,718],[1277,716],[1288,711],[1299,703],[1310,693],[1320,681],[1327,668],[1332,653],[1333,638],[1331,622],[1324,605],[1310,586],[1291,565],[1265,543],[1245,524],[1229,507],[1218,493],[1212,481],[1205,470],[1195,461],[1184,454],[1172,448],[1156,437],[1138,421]],[[269,91],[258,89],[247,89],[236,90],[225,93],[214,98],[203,104],[194,112],[187,120],[180,130],[175,141],[171,152],[170,164],[170,176],[171,187],[174,198],[177,208],[183,216],[190,224],[198,232],[208,238],[220,244],[237,257],[261,278],[290,305],[325,340],[347,369],[355,391],[349,407],[330,417],[313,428],[300,438],[290,450],[283,462],[270,476],[253,493],[230,512],[202,533],[181,554],[166,573],[159,592],[158,610],[161,627],[168,642],[179,656],[195,669],[210,677],[227,681],[244,681],[261,676],[279,668],[297,654],[316,636],[335,614],[351,596],[366,583],[380,574],[391,569],[401,563],[410,555],[418,546],[424,536],[435,525],[450,514],[469,501],[493,488],[512,476],[528,465],[539,455],[547,445],[553,436],[558,426],[561,416],[562,406],[562,396],[561,385],[558,374],[553,363],[546,352],[537,343],[526,335],[513,327],[497,315],[478,298],[455,277],[429,251],[423,230],[437,212],[472,199],[527,190],[584,184],[642,179],[701,176],[761,175],[809,175],[844,177],[867,179],[877,183],[887,185],[899,185],[911,184],[924,181],[946,180],[978,181],[1019,183],[1070,187],[1110,192],[1140,196],[1159,201],[1168,205],[1185,221],[1210,247],[1242,284],[1281,332],[1316,368],[1345,392],[1370,404],[1390,404],[1407,400],[1423,393],[1436,382],[1446,368],[1453,353],[1456,337],[1456,320],[1451,303],[1445,288],[1437,276],[1427,266],[1415,259],[1399,245],[1379,226],[1355,200],[1326,169],[1303,142],[1286,120],[1274,102],[1268,90],[1261,79],[1253,69],[1243,62],[1233,56],[1221,53],[1208,51],[1194,52],[1179,54],[1155,55],[1123,54],[1081,52],[1030,48],[989,43],[957,39],[934,34],[921,29],[907,26],[894,25],[881,27],[869,31],[844,35],[808,37],[759,39],[699,40],[650,40],[613,38],[587,36],[573,32],[559,31],[545,32],[532,36],[519,43],[495,50],[462,59],[419,68],[365,78],[323,86],[291,90]],[[831,319],[825,304],[816,291],[806,281],[793,272],[778,266],[763,263],[749,263],[734,266],[719,272],[706,281],[696,291],[687,304],[681,319],[678,334],[678,348],[681,363],[687,378],[696,391],[706,401],[719,410],[734,416],[749,419],[763,419],[778,416],[793,410],[806,401],[816,391],[825,378],[831,363],[834,348],[834,334]]] };
+STATIC_MAPS.tunnel4 = { id: 'tunnel4', w: 1500, h: 1000, size: 'small',      // 50.8.4: AC's map (a serpent: one line of 21 bases in three stretches; draft 1, Dec 30); six tunnel mouths, three hidden tunnels
+  nodes: [[215,215],[400,140],[575,205],[760,150],[945,200],[1130,150],[1320,215],[1330,420],[1140,505],[955,555],[765,495],[575,550],[385,500],[185,565],[195,770],[380,850],[570,800],[760,860],[950,805],[1135,850],[1300,770]],
+  edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13],[13,14],[14,15],[15,16],[16,17],[17,18],[18,19],[19,20]],
+  mouths: [2,4,8,10,15,18], pairings: [[[2,8],[4,15],[10,18]],[[2,8],[4,18],[10,15]],[[2,10],[4,15],[8,18]],[[2,10],[4,18],[8,15]],[[2,15],[4,8],[10,18]],[[2,15],[4,10],[8,18]],[[2,18],[4,8],[10,15]],[[2,18],[4,10],[8,15]]],
+  starts: [0,20], owned: { 10: 1 }, specials: {}, shape: 'islands',
+  garrison: {"0":10,"1":9,"2":12,"3":9,"4":12,"5":9,"6":11,"7":11,"8":12,"9":9,"10":12,"11":9,"12":9,"13":11,"14":11,"15":12,"16":9,"17":9,"18":12,"19":9,"20":10} };
+STATIC_MAPS.tunnel4.deco = { kind: 'islands', groups: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], hulls: [[[422,59],[402,56],[385,57],[368,60],[354,67],[341,77],[322,87],[295,98],[263,109],[223,121],[191,133],[166,147],[149,160],[139,175],[133,190],[130,206],[130,223],[133,240],[138,255],[144,267],[151,277],[159,285],[169,291],[179,296],[191,300],[204,303],[224,300],[249,291],[282,277],[320,258],[352,244],[377,234],[395,229],[407,229],[426,233],[450,241],[481,254],[519,271],[557,280],[594,281],[633,274],[671,259],[704,248],[731,240],[753,236],[769,236],[791,239],[818,246],[850,257],[888,271],[926,278],[964,278],[1002,271],[1040,257],[1072,246],[1099,240],[1120,236],[1135,237],[1152,240],[1171,244],[1192,251],[1215,260],[1232,273],[1244,289],[1251,309],[1252,333],[1236,357],[1203,382],[1154,407],[1088,432],[1034,450],[993,463],[965,469],[949,469],[927,464],[899,456],[865,444],[825,427],[785,419],[745,418],[706,426],[666,441],[632,452],[604,460],[582,464],[566,464],[543,461],[514,454],[479,444],[438,429],[397,423],[356,425],[315,434],[275,452],[240,465],[212,474],[190,479],[174,479],[159,482],[146,486],[134,493],[124,501],[115,511],[108,521],[103,533],[99,546],[97,559],[98,573],[101,587],[106,601],[109,623],[111,650],[110,685],[108,726],[108,760],[111,788],[117,808],[125,821],[141,835],[165,848],[198,862],[239,876],[274,889],[302,901],[324,913],[339,924],[353,932],[367,937],[379,939],[390,939],[401,937],[412,932],[424,927],[435,919],[448,912],[465,905],[483,899],[504,894],[524,890],[543,887],[560,886],[576,886],[598,891],[626,899],[660,911],[700,928],[740,936],[780,937],[819,929],[859,914],[893,903],[921,895],[943,891],[960,890],[978,891],[996,894],[1015,897],[1035,902],[1052,907],[1068,913],[1081,920],[1092,927],[1103,933],[1114,937],[1125,939],[1136,939],[1149,937],[1162,931],[1177,922],[1193,911],[1209,900],[1225,890],[1241,881],[1258,873],[1274,866],[1289,861],[1303,858],[1316,857],[1328,854],[1339,850],[1349,845],[1358,838],[1366,831],[1372,822],[1378,813],[1383,803],[1386,792],[1388,781],[1388,768],[1387,755],[1384,742],[1379,730],[1372,719],[1364,709],[1355,700],[1345,693],[1335,688],[1325,684],[1314,682],[1302,681],[1289,682],[1276,685],[1264,689],[1253,695],[1242,703],[1233,713],[1222,722],[1208,731],[1194,739],[1177,747],[1161,754],[1146,759],[1132,762],[1119,763],[1100,761],[1076,755],[1047,746],[1012,733],[975,727],[936,728],[896,736],[854,751],[819,762],[791,770],[769,773],[753,773],[732,769],[706,761],[674,749],[636,733],[597,724],[558,723],[517,729],[476,744],[441,754],[414,760],[393,763],[380,762],[364,759],[347,754],[327,747],[306,737],[290,724],[277,706],[270,684],[266,658],[270,636],[280,619],[297,606],[321,599],[342,593],[362,589],[380,587],[395,586],[417,589],[444,596],[477,607],[516,621],[556,628],[595,627],[634,619],[674,604],[707,593],[735,585],[756,582],[772,582],[794,586],[823,594],[858,606],[901,622],[941,631],[980,632],[1018,626],[1053,612],[1084,601],[1111,594],[1132,590],[1150,590],[1165,588],[1179,583],[1192,575],[1203,565],[1217,555],[1234,545],[1254,535],[1277,525],[1297,517],[1317,511],[1334,507],[1350,504],[1364,499],[1378,491],[1390,481],[1401,467],[1408,446],[1411,416],[1410,379],[1405,334],[1401,296],[1400,264],[1402,240],[1405,223],[1406,207],[1406,194],[1403,182],[1398,172],[1392,163],[1386,154],[1378,147],[1369,140],[1358,135],[1346,131],[1332,129],[1316,128],[1295,124],[1267,115],[1235,101],[1197,84],[1158,75],[1118,73],[1079,79],[1039,93],[1004,104],[976,111],[953,114],[937,114],[914,111],[886,104],[851,93],[811,79],[772,73],[734,73],[697,81],[660,96],[630,107],[605,114],[585,118],[571,117],[556,115],[540,112],[522,107],[504,100],[489,93],[477,86],[467,80],[461,73],[451,68],[438,63]]] };
 function validateStaticMap(mp) {
   const bad = [], isN = v => typeof v === 'number' && isFinite(v);
   if (!mp || typeof mp !== 'object') return ['not a map'];
@@ -1984,6 +2002,7 @@ function newGame(opts) {
     ice: opts.ice && fixed && fixed.floes ? iceNew(fixed, opts.ice) : null,      // 50.7.15: the ice rule (Thin Ice)
     supply: opts.supply ? supplyNew(opts.supply) : null,      // 50.8.2: the supply rule (Supply Lines)
     river: opts.river && fixed && fixed.currents ? riverNew(fixed, opts.river) : null,      // 50.8.3: the river rule (Undertow)
+    tunnels: opts.tunnels && fixed && fixed.mouths ? tunnelNew(fixed, opts) : null,      // 50.8.4: the tunnel rule (Secret Tunnels; it may set opts.tunnelPair)
     wander: opts.wander && fixed && fixed.crownSpots ? wanderNew(fixed, opts.wander) : null,      // 50.8.1: the wandering crown
     scenarioId: opts.scenarioId || null, practice: opts.practice || null, lesson: opts.lesson ? Object.assign({ awake: false, wokeAt: null }, opts.lesson) : null, obj: opts.objective || { type: 'conquest' }, starGoals: opts.stars || null,
     os: { hold: 0, forges: 0, surv: 0 }, playerLosses: 0,
@@ -2273,13 +2292,14 @@ function retarget() {
   const e2 = C.engage * C.engage, pz = peaceTab();
   for (let i = 0; i < n; i++) {
     const t = troops[i], team = t.team, tx = t.x, ty = t.y, c = cellOf[i];
+    if (t.ug) { t.tgt = null; continue; }      // 50.8.4: underground: it fights nobody
     const cx = c % gw, cy = (c / gw) | 0;
     const x0 = Math.max(0, cx - 2), x1 = Math.min(gw - 1, cx + 2), y0 = Math.max(0, cy - 2), y1 = Math.min(gh - 1, cy + 2);
     let best = null, bd = e2;
     for (let gy = y0; gy <= y1; gy++) {
       const row = gy * gw;
       for (let k = start[row + x0], end = start[row + x1 + 1]; k < end; k++) {   // cells in a row are contiguous
-        const o = troops[order[k]]; if (o.team === team || (pz && o.team >= 0 && team >= 0 && pz[team * 5 + o.team])) continue;      // 50.5.5: in a truce two colours never fight (50.5.9: nor Manhunt's rivals)
+        const o = troops[order[k]]; if (o.ug || o.team === team || (pz && o.team >= 0 && team >= 0 && pz[team * 5 + o.team])) continue;      // 50.5.5: in a truce two colours never fight (50.5.9: nor Manhunt's rivals)
         const dx = o.x - tx, dy = o.y - ty, d = dx * dx + dy * dy;
         if (d < bd) { bd = d; best = o; }
       }
@@ -2299,7 +2319,7 @@ function update(dt) {
     const t = troops[i], ti = t.team + 1;
     t.cd = Math.max(0, t.cd - dt * S.ar[ti]);
     t.aim = null;
-    let e = t.tgt, engaged = false;
+    let e = t.ug ? null : t.tgt, engaged = false; if (e && e.ug) e = null;      // 50.8.4: underground, either side
     if (e) {
       if (e.dead) { t.tgt = e = null; }
       else {
@@ -2331,7 +2351,9 @@ function update(dt) {
         t.aim = hit;
         if (t.cd <= 0) {
           t.cd = C.atkEvery * (0.85 + G.rng() * 0.3); t.hitT = G.t;
+          if (G.tunnels) G.tunnels.hitBy = t;      // 50.8.4: whose hit takes it (notunnel)
           hitBase(hit, t.team, S.bd[ti] * C.atkEvery, t.x, t.y);
+          if (G.tunnels) G.tunnels.hitBy = null;
         }
       }
     }
@@ -2353,6 +2375,7 @@ function update(dt) {
         if ((ra.kind === 'relay' && ra.owner === t.team) || (rb.kind === 'relay' && rb.owner === t.team)) sp *= SPECIALS.relay.speed;
       }
       if (G.river && t.path.length) sp *= riverLeg(t);      // 50.8.3: Undertow: with or against the current (and the toll)
+      if (G.tunnels) { if (t.path.length) tunnelLeg(t); else t.ug = false; }      // 50.8.4: Secret Tunnels: down at a tunnel leg's start, up near its end
       if (engaged && e && t.path.length) {
         const m = nodes[t.path[0]];
         if ((m.x - t.x) * (e.x - t.x) + (m.y - t.y) * (e.y - t.y) > 0) sp *= C.blockSlow; // enemy ahead: blocked
@@ -2490,6 +2513,7 @@ function takeNode(n, team) {
   if (G.gates) gateTake(n, prev, team);      // 50.7.10
   if (team === PLAYER && prev >= 0 && prev !== PLAYER && !G.firstTake) G.firstTake = { t: G.t, from: prev };      // 49.8.2: the first base you took from a rival
   if (prev === PLAYER) G.playerLosses++;
+  if (G.tunnels && prev === PLAYER) { const TN = G.tunnels, h = TN.hitBy; TN.lost.push([+G.t.toFixed(1), n.id, team]); if (h && h.tun != null) TN.losses.push([+G.t.toFixed(1), n.id, team]); }      // 50.8.4: lostAt; a tunnel loss
   if (G.river && prev === PLAYER) G.river.lost.push([+G.t.toFixed(1), n.id, team]);      // 50.8.3: the Logger's lostAt
   if (G.supply) { G.supply.lastTake = n.id; if (prev === PLAYER) G.supply.lost.push([+G.t.toFixed(1), n.id, team]); }      // 50.8.2: the cut point; the Logger's lostAt
   if (G.wander && prev === PLAYER) G.wander.lost.push([+G.t.toFixed(1), n.id, team]);      // 50.8.1: the Logger's lostAt
@@ -3203,6 +3227,60 @@ function riverThink(team) {      // flood: the rival stacks the rock from upstre
   }
   if (at < FD.stack && command(team, rk, 0.6, t => !t.path.length && nodes[t.home].owner === team && R.dn[t.home * 64 + rk] > 0)) T.rFloodT = G.t;
 }
+
+// ---- 50.8.4: Secret Tunnels. Six mouths, three tunnels, the pairing drawn per run. A tunnel is a straight road between its two mouths that only they use.
+// Troops on a tunnel leg are underground (t.ug): nobody fights them and they fight nobody, and an unfound tunnel's troops aren't drawn. It is found for
+// everyone the first time anyone's troops come out of it. You route through a tunnel once it's found (or for one blind send); the rival after delver.after.
+function tunnelNew(fixed, opts) {
+  const P = fixed.pairings; let k = opts.tunnelPair;
+  if (!(k >= 0 && k < P.length)) k = opts.tunnelPair = Math.floor(Math.random() * P.length);      // its own roll (a level's dice are the same every run); kept in startOpts
+  const pairs = P[k].map(p => p.slice()), mate = {};
+  pairs.forEach(([a, b], i) => { mate[a] = [b, i]; mate[b] = [a, i]; });
+  return Object.assign({}, opts.tunnels, { pairing: k, mouths: fixed.mouths.slice(), pairs, mate, found: pairs.map(() => false), first: pairs.map(() => null),
+    uses: [], n: [0, 0, 0, 0, 0], losses: [], lost: [], flash: {}, blind: -1, hitBy: null });
+}
+function tunnelOf(a, b) { const m = G.tunnels.mate[a]; return m && m[0] === b ? m[1] : -1; }      // which tunnel joins a and b (-1: none)
+function tunnelOpen(i, team) {      // can this colour route through tunnel i now
+  const TN = G.tunnels; if (TN.found[i] || TN.blind === i) return true;
+  if (team === PLAYER && !G.autoplay) return false;
+  const DV = G.teams[team].diff.delver; return !!DV && G.t >= DV.after;
+}
+function tunnelLeg(t) {      // the movement step: a tunnel leg goes underground at its start, and comes up near the far mouth
+  const TN = G.tunnels, a = t.home, b = t.path[0], key = a * 64 + b;
+  if (t.tk !== key) {
+    t.tk = key;
+    if (!(t.ug && b === a)) {      // (turned back underground: it stays down)
+      const i = tunnelOf(a, b); t.ug = i >= 0;
+      if (i >= 0) {
+        t.tun = i; t.blind = !TN.found[i] && t.team === PLAYER; TN.n[t.team]++;
+        const L = TN.uses[TN.uses.length - 1], tt = Math.floor(G.t);
+        if (L && L[0] === tt && L[1] === t.team && L[2] === a && L[3] === b) L[4]++; else TN.uses.push([tt, t.team, a, b, 1, t.blind ? 1 : 0]);
+        if (!TN.found[i] && t.team !== PLAYER) TN.flash[a] = G.t;      // the rival's warning: its arch flashes
+      }
+    }
+  }
+  if (t.ug) { const m = G.nodes[b]; if ((m.x - t.x) ** 2 + (m.y - t.y) ** 2 < 2116) { t.ug = false; if (b !== a) tunnelOut(t, tunnelOf(a, b), a, b); } }
+}
+function tunnelOut(t, i, a, b) {      // troops come up at the far mouth: the first time, the tunnel is found for everyone
+  const TN = G.tunnels; if (i < 0 || TN.found[i]) return;
+  let k = 1; for (const o of G.troops) if (o !== t && o.ug && o.team === t.team && o.tk === t.tk) k++;
+  TN.found[i] = true; TN.first[i] = [+G.t.toFixed(1), t.team, a, b, k, t.blind ? 1 : 0];
+  G.fx.push({ k: 'tunnel', i, m: [a, b], c: t.team, b: G.t }); G.log.push({ t: G.t, k: 'tunnel', a: t.team, b: i }); G._rtCache = null;
+}
+function tunnelSend(team, mouth, frac, filter) {      // the blind send: troops at a mouth you own (or the filter's) go down it, wherever it leads
+  const TN = G.tunnels, m = TN && TN.mate[mouth]; if (!m || G.nodes[mouth].owner !== team) return null;
+  TN.blind = m[1]; try { return command(team, m[0], frac, filter || (t => !t.path.length && t.home === mouth)); } finally { TN.blind = -1; }
+}
+function tunnelGuard(team) {      // delver's guard: every DV.every s, a mouth of its own whose far end is yours keeps what you hold there x DV.guard
+  const T = G.teams[team], DV = T.diff.delver, TN = G.tunnels, nodes = G.nodes, S = statArrays();
+  if (!DV.guard || G.t - (T.tGuardT == null ? -99 : T.tGuardT) < DV.every) return;
+  for (const [p, q] of TN.pairs) for (const [m, f] of [[p, q], [q, p]]) {
+    const o = nodes[f].owner; if (nodes[m].owner !== team || o < 0 || o === team) continue;
+    let foe = 0, mine = 0;
+    for (const t of G.troops) { if (t.team === o && !t.path.length && t.home === f) foe += S.st[o + 1]; else if (t.team === team && (t.path.length ? finalDest(t) === m : t.home === m)) mine += S.st[team + 1]; }
+    if (foe > 3 && mine < foe * DV.guard && command(team, m, 0.5, t => !t.path.length && t.home !== m && nodes[t.home].owner === team, 700)) { T.tGuardT = G.t; return; }
+  }
+}
 // ---- routing & commands ----
 function routeTable(team, target) {
   const nodes = G.nodes, N = nodes.length, GQ = G.gates;
@@ -3220,6 +3298,7 @@ function routeTable(team, target) {
       const nd = dist[u] + Math.hypot(nodes[u].x - nodes[v].x, nodes[u].y - nodes[v].y) * (rd > 0 ? 1 / G.river.fast : rd < 0 ? G.river.upCost / G.river.slow : 1);
       if (nd < dist[v]) { dist[v] = nd; next[v] = u; }
     }
+    if (G.tunnels) { const m = G.tunnels.mate[u]; if (m && !done[m[0]] && tunnelOpen(m[1], team)) { const v = m[0], nd = dist[u] + Math.hypot(nodes[u].x - nodes[v].x, nodes[u].y - nodes[v].y); if (nd < dist[v]) { dist[v] = nd; next[v] = u; } } }      // 50.8.4: a tunnel it can use
   }
   return { dist, next };
 }
@@ -3337,6 +3416,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
   if (G.wander && D.wander) wanderThink(team);      // 50.8.1
   if (G.supply && D.supply) supplyGuard(team);      // 50.8.2
   if (G.river && D.river) riverThink(team);      // 50.8.3
+  if (G.tunnels && D.delver) tunnelGuard(team);      // 50.8.4
   if (G.supply && D.supply && D.supply.wave && supplyWave(team)) return;      // 50.8.2 (fixed in place): the cutter's wave
   let bAllow = null, bPrey = -1, bLead = -1;           // BOUNTY (49.1.1): everyone hunts the crown holder; the crown holder hunts the runner-up
   const TRc = G.truce, SLP = asleep(team), tNeu = (!!TRc && TRc.end == null) || SLP;      // 50.5.5: Truce: neutral bases only while it lasts; after it, Bounty's hunt for the leader (50.5.9: Manhunt's sleeper too)
@@ -3548,6 +3628,8 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
     const front = new Set();
     for (const n of nodes) if (n.owner === team || mine[n.id] > 0)
       for (const v of n.adj) if (nodes[v].owner !== team && pas(n.id, v)) front.add(v);      // 50.7.10: not across a shut gate
+    const DVf = G.tunnels && D.delver && G.t >= D.delver.after ? D.delver : null;      // 50.8.4: delver: the far end of each mouth it owns
+    if (DVf) for (const n of nodes) if (n.owner === team) { const m = G.tunnels.mate[n.id]; if (m && nodes[m[0]].owner !== team) front.add(m[0]); }
     if (bAllow && !tNeu && !PCT) {                      // BOUNTY: what is really in reach decides who this colour may hit (not in a truce: neutral bases only)
       const near = new Set(); let neu = false;
       for (const v of front) { const o = nodes[v].owner; if (o < 0) neu = true; else near.add(o); }
@@ -3603,6 +3685,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
       if (nodes[v].crown) sc += 1.0 + 2.2 * (o >= 0 && o !== team ? G.teams[o].hill / kothGoal(o) : 0);   // and everyone chases whoever is close to winning
       if (hopCrown && hopCrown[v] >= 0) sc += 1.6 * Math.max(0, 1 - hopCrown[v] / 7);                         // and heads for it: bases on the way count extra
       if (G.river && D.river && v === G.river.rock && o !== team) sc += D.river.rock;      // 50.8.3: the rock
+      if (DVf) { const m = G.tunnels.mate[v]; if (m && nodes[m[0]].owner === team && avail >= def * margin + 2) sc += DVf.bonus; }      // 50.8.4: delver: a weak far mouth
       if (G.supply && D.supply) { if (o >= 0 && o !== team) sc += D.supply.cutter * supplyCut(v); sc += D.supply.mend * supplyMend(v, team); if (D.supply.followup && o >= 0 && o !== team && !nodes[v].sup) sc += D.supply.followup; }      // 50.8.2: cutter (your throat), mend (its own cut point), followup (a foe base already cut off, while it drains)
       if (WD) { if (wAhead && v === G.wander.next) sc += WD.ahead; if (nodes[v].crown && o >= 0 && o !== team && o === wLead) sc += WD.leader; }      // 50.8.1: the next spot (ahead), the leader's crown (leader)
       if (far) sc += AW.bonus;
@@ -5467,6 +5550,74 @@ function drawCutMark(n, now) {
 // so which way it runs is a shape and a motion, never only a colour.
 /*STYLE:G4*/
 function riverGeo(c) { const A = G.nodes[c[0]], B = G.nodes[c[1]], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1; return { A, B, L, ux: dx / L, uy: dy / L, nx: -dy / L, ny: dx / L }; }
+// 50.8.4: Secret Tunnels (a general slot, G5: the same in every look). Each mouth has an arch beside it, on the side away from its roads, the same size on
+// screen at any zoom, so it reads at the whole-map view on a phone and a finger can hit it apart from the base. A found tunnel is a dark dashed line.
+/*STYLE:G5*/
+let ARCH_DIR = null;      // per match: each mouth's arch direction (the middle of the widest gap between its roads)
+function archDir(m) {
+  if (!ARCH_DIR || ARCH_DIR.g !== G) ARCH_DIR = { g: G, d: {} };
+  let d = ARCH_DIR.d[m]; if (d) return d;
+  const n = G.nodes[m], ang = n.adj.map(v => Math.atan2(G.nodes[v].y - n.y, G.nodes[v].x - n.x));
+  let best = 0, bs = -1;
+  for (let k = 0; k < 32; k++) {
+    const a = -Math.PI + k * Math.PI / 16; let s = Math.PI;
+    for (const r of ang) { let q = Math.abs(a - r) % (2 * Math.PI); if (q > Math.PI) q = 2 * Math.PI - q; s = Math.min(s, q); }
+    s += (Math.sin(a) > 0 ? 0.01 : 0);      // a tie: below the base
+    if (s > bs) { bs = s; best = a; }
+  }
+  return ARCH_DIR.d[m] = { x: Math.cos(best), y: Math.sin(best) };
+}
+function archXY(m) { const n = G.nodes[m], d = archDir(m), off = Math.max(40, 24 / V.s); return { x: n.x + d.x * off, y: n.y + d.y * off }; }
+function archHit(px, py) {      // the mouth whose arch is under the finger (-1: none); the arch wins only when the finger is nearer it than its base
+  const TN = G.tunnels; let best = -1, bd = 22 * 22;
+  for (const m of TN.mouths) {
+    const a = archXY(m), sa = toScreen(a.x, a.y), sb = toScreen(G.nodes[m].x, G.nodes[m].y), d = (sa.x - px) ** 2 + (sa.y - py) ** 2;
+    if (d < bd && d < (sb.x - px) ** 2 + (sb.y - py) ** 2) { bd = d; best = m; }
+  }
+  return best;
+}
+function archFlash(m) {      // [colour, age 0..1] of a flash on this arch, or null: the rival going down an unfound tunnel, or a tunnel just found
+  const TN = G.tunnels, f = TN.flash[m];
+  if (f != null && G.t >= f && G.t - f < 1.5) return [colorOf(1), (G.t - f) / 1.5];
+  const mt = TN.mate[m], F = mt && TN.first[mt[1]];
+  if (F && G.t >= F[0] && G.t - F[0] < 1.5) return [colorOf(F[1]), (G.t - F[0]) / 1.5];
+  return null;
+}
+function drawTunnels(now) {      // under the bases and troops
+  const TN = G.tunnels, k1 = 1 / V.s, r = Math.max(9, 7 * k1);
+  ctx.save(); ctx.lineCap = 'round';
+  const tl = () => { ctx.beginPath(); TN.pairs.forEach(([a, b], i) => { if (!TN.found[i]) return; ctx.moveTo(G.nodes[a].x, G.nodes[a].y); ctx.lineTo(G.nodes[b].x, G.nodes[b].y); }); };      // a found tunnel: a dark dash with a pale edge, so it reads on dark and light ground
+  ctx.setLineDash([Math.max(10, 7 * k1), Math.max(9, 6 * k1)]);
+  ctx.strokeStyle = HC ? 'rgba(255,255,255,0.8)' : 'rgba(232,220,192,0.45)'; ctx.lineWidth = Math.max(6, 4.6 * k1) * (HC ? 1.4 : 1); tl(); ctx.stroke();
+  ctx.strokeStyle = HC ? 'rgba(10,6,2,0.95)' : 'rgba(30,20,12,0.85)'; ctx.lineWidth = Math.max(3.4, 2.6 * k1) * (HC ? 1.4 : 1); tl(); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = HC ? '#ffffff' : 'rgba(232,220,192,0.6)'; ctx.lineWidth = Math.max(1.2, 1.1 * k1) * (HC ? 1.5 : 1); ctx.beginPath();      // a short stalk from each mouth base to its arch
+  for (const m of TN.mouths) { const n = G.nodes[m], a = archXY(m), dx = a.x - n.x, dy = a.y - n.y, L = Math.hypot(dx, dy) || 1, s0 = Math.max(17, 11 * k1) / L; if (s0 < 1 - r / L) { ctx.moveTo(n.x + dx * s0, n.y + dy * s0); ctx.lineTo(a.x - dx / L * r, a.y - dy / L * r); } }
+  ctx.stroke();
+  for (const m of TN.mouths) {
+    const a = archXY(m), fl = archFlash(m);
+    if (fl) { const p = reduceMotion ? 0 : fl[1]; ctx.strokeStyle = hexA(fl[0], reduceMotion ? 0.9 : 0.9 * (1 - fl[1])); ctx.lineWidth = Math.max(3, 2.5 * k1); ctx.beginPath(); ctx.arc(a.x, a.y, r * (1.4 + 1.6 * p), 0, 6.2832); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(18,12,8,0.92)'; ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = HC ? '#ffffff' : '#e8dcc0'; ctx.lineWidth = Math.max(1.6, 1.3 * k1) * (HC ? 1.6 : 1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(a.x - r * 0.45, a.y + r * 0.5); ctx.lineTo(a.x - r * 0.45, a.y); ctx.arc(a.x, a.y, r * 0.45, Math.PI, 0); ctx.lineTo(a.x + r * 0.45, a.y + r * 0.5); ctx.stroke();
+  }
+  ctx.restore();
+}
+function pxTunnels(tk) {      // the same on Pixel's grid: dotted lines, and each arch a stepped disc, ring and arch
+  const x = PX.x, TN = G.tunnels;
+  x.fillStyle = HC ? '#ffffff' : '#e8dcc0'; x.globalAlpha = HC ? 1 : 0.7; x.beginPath();
+  TN.pairs.forEach(([a, b], i) => { if (TN.found[i]) pxWorldDots(G.nodes[a].x, G.nodes[a].y, G.nodes[b].x, G.nodes[b].y, 3, 0); }); x.fill(); x.globalAlpha = 1;
+  for (const m of TN.mouths) {
+    const a = archXY(m), fl = archFlash(m), n = G.nodes[m]; x.fillStyle = HC ? '#ffffff' : '#e8dcc0'; x.beginPath(); pxWorldDots(n.x + (a.x - n.x) * 0.4, n.y + (a.y - n.y) * 0.4, n.x + (a.x - n.x) * 0.75, n.y + (a.y - n.y) * 0.75, 2, 0); x.fill();      // the stalk
+    pxp(a.x, a.y); const cx = PXX, cy = PXY;
+    if (fl && (reduceMotion || ((tk >> 2) & 1))) { x.fillStyle = fl[0]; x.beginPath(); for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const d = dx * dx + dy * dy; if (d >= 26 && d <= 36) x.rect(cx + dx, cy + dy, 1, 1); } x.fill(); }
+    x.fillStyle = '#140c08'; x.beginPath(); for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dy * dy <= 10) x.rect(cx + dx, cy + dy, 1, 1); x.fill();
+    x.fillStyle = HC ? '#ffffff' : '#e8dcc0'; x.beginPath();
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = dx * dx + dy * dy; if (d >= 13 && d <= 20) x.rect(cx + dx, cy + dy, 1, 1); }
+    for (const [dx, dy] of [[-2, 2], [-2, 1], [-2, 0], [-1, -1], [0, -1], [1, -1], [2, 0], [2, 1], [2, 2]]) x.rect(cx + dx, cy + dy, 1, 1);
+    x.fill();
+  }
+}
 function drawRiver(now) {      // under the bases and troops
   const k1 = 1 / V.s, ph = reduceMotion ? 0.5 : (now * 0.9) % 1, GAP = 34;
   ctx.save(); ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -5952,6 +6103,7 @@ function draw(now) {
   if (G.gates) drawGates(now);      // 50.7.10: the gates (a general slot)
   if (G.wander) drawWander(now);      // 50.8.1: a crown jump's pulse (general slot G2)
   if (G.river) drawRiver(now);      // 50.8.3: the currents (general slot G4)
+  if (G.tunnels) drawTunnels(now);      // 50.8.4: the arches and found tunnels (general slot G5)
   if (G.ice) drawIce(now);      // 50.7.15: Thin Ice's floes (a general slot)
 
   if (selCheck() && selValid()) {
@@ -6062,6 +6214,7 @@ function draw(now) {
   for (const t of G.troops) {                        // bucket by color, and normalize each heading once for every pass below
     if (!inV(t.x, t.y)) continue;                    // off screen: skip it entirely
     if (fogD && t.team !== PLAYER && !seenXY(t.x, t.y)) continue;   // out of sight
+    if (t.ug && !G.tunnels.found[t.tun]) continue;      // 50.8.4: underground in an unfound tunnel
     const l = Math.hypot(t.hx, t.hy) || 1; t.nx = t.hx / l; t.ny = t.hy / l;
     buckets[t.team + 1].push(t);
   }
@@ -8750,7 +8903,7 @@ function biWake(m, k) {
   const L = BI, zf = biWakeZoom(k), cap = zf > 0 ? BI_WK[quality] : 0, W = BI_WW, fogD = fogOn(), now = G.t, act = [];
   if (!cap && !L.wk.size) return;
   if (cap) for (const t of G.troops) {
-    if (!t.path.length || !inV(t.x, t.y) || (fogD && t.team !== PLAYER && !seenXY(t.x, t.y))) continue;
+    if (!t.path.length || !inV(t.x, t.y) || (fogD && t.team !== PLAYER && !seenXY(t.x, t.y)) || (t.ug && !G.tunnels.found[t.tun])) continue;      // 50.8.4
     let w = L.wk.get(t.id); const l = Math.hypot(t.hx, t.hy); if (!l) continue;
     if (!w) L.wk.set(t.id, w = {});
     w.x = t.x; w.y = t.y; w.ux = t.hx / l; w.uy = t.hy / l; w.seen = now;
@@ -9790,7 +9943,7 @@ function pxTroops(fogD) {
   const x = PX.x, buckets = BUCKETS, af = Math.min(1, Math.max(0, (cam.z - 1.15) / 0.85));
   for (const bk of buckets) bk.length = 0;
   for (const t of G.troops) {
-    if (!inV(t.x, t.y) || (fogD && t.team !== PLAYER && !seenXY(t.x, t.y))) continue;
+    if (!inV(t.x, t.y) || (fogD && t.team !== PLAYER && !seenXY(t.x, t.y)) || (t.ug && !G.tunnels.found[t.tun])) continue;      // 50.8.4: not underground in an unfound tunnel
     const l = Math.hypot(t.hx, t.hy) || 1; t.nx = t.hx / l; t.ny = t.hy / l;
     buckets[t.team + 1].push(t);
   }
@@ -9887,7 +10040,7 @@ function drawPixel(now) {
   x.fillStyle = '#000'; x.fillRect(0, 0, bw, bh);
   vfxFx(); stepParts();                               // keeps the other styles' effect state in step, should you switch mid-match
   updateVis();
-  pxGround(tk); pxEdges(tk); if (G.river) pxRiver(tk); if (G.gates) pxGates(false); pxMarkers(now, tk); pxBases(now, tk); pxTroops(fogD); pxFx(now, fogD); if (G.gates) pxGates(true);      // 50.7.10: the gates
+  pxGround(tk); pxEdges(tk); if (G.river) pxRiver(tk); if (G.tunnels) pxTunnels(tk); if (G.gates) pxGates(false); pxMarkers(now, tk); pxBases(now, tk); pxTroops(fogD); pxFx(now, fogD); if (G.gates) pxGates(true);      // 50.7.10: the gates
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.beginPath(); ctx.rect(F.x * dpr, F.y * dpr, F.w * dpr, F.h * dpr); ctx.clip();
   ctx.imageSmoothingEnabled = false; ctx.drawImage(PX.cv, 0, 0, bw * P, bh * P); ctx.imageSmoothingEnabled = true;
@@ -10229,6 +10382,9 @@ function hud() {
   if (G.truce && G.truce.end != null && !G.truce.told) {      // 50.5.5: the truce is over: seen (banner, toast, shake) and heard (truceCue). Words settled with WC (50.5.8)
     G.truce.told = true;
     if (G.t - G.truce.end < 3) { banner('THE TRUCE IS OVER', '#ffcd30'); toast('The truce is over. Every base is fair game.', '#ffcd30'); shake(8); truceCue(); }
+  }
+  if (G.tunnels && !watching) {      // 50.8.4: Secret Tunnels: a tunnel found (WC's first-contact draft)
+    for (const f of G.fx) { if (f.k !== 'tunnel' || f.tSeen) continue; f.tSeen = 1; if (G.t - f.b > 3) continue; toast(f.c === PLAYER ? 'You found a tunnel, and both ends show on the map now.' : `${nameText('{R}')} came up through a tunnel, so now you know where it goes.`, f.c === PLAYER ? TEAM_COLORS[PLAYER] : colorOf(f.c), f.c === PLAYER ? PLAYER : undefined); }
   }
   if (G.river && !watching) {      // 50.8.3: Undertow: the first send against a current (WC's draft words)
     for (const f of G.fx) { if (f.k !== 'upstream' || f.rSeen) continue; f.rSeen = 1; if (G.t - f.b > 3) continue; toast('Against the current, the undertow takes 1 in 3.', '#5fb4ff'); }
@@ -13823,7 +13979,8 @@ function scenNames() {                             // 50.5.14: the colour names 
 }
 function nameText(s, names) { const N = names || TEAM_NAMES; return String(s).replace(/\{([BRGYP])\}/g, (m, k) => N['BRGYP'.indexOf(k)]); }      // 50.5.14 (WC): {R} = team slot 1's name (Orange in Color-safe), never typed in
 // 50.0.4: stars needed to open a tier = half (rounded up) of all the stars that the tiers below it can give (every level has 3), so it follows the ladder as levels are added
-const TIERS = (() => { const top = Math.max(...SCENARIOS.map(c => c.tier)), out = [{ need: 0 }]; let below = 0; for (let t = 1; t < top; t++) { below += 3 * SCENARIOS.filter(c => c.tier === t).length; out.push({ need: Math.ceil(below / 2) }); } return out; })();
+const TIER_TEMP = { 5: 4 };      // 50.8.4: a TEMPORARY tier (Henry, Dec 30: Tier 4's overflow, not a real Tier 5) opens with the tier named here
+const TIERS = (() => { const top = Math.max(...SCENARIOS.map(c => c.tier)), out = [{ need: 0 }]; let below = 0; for (let t = 1; t < top; t++) { below += 3 * SCENARIOS.filter(c => c.tier === t).length; out.push({ need: Math.ceil(below / 2) }); } for (const k in TIER_TEMP) if (out[k - 1] && out[TIER_TEMP[k] - 1]) out[k - 1].need = out[TIER_TEMP[k] - 1].need; return out; })();
 const starsOfId = id => ladder[id] || [false, false, false];
 const totalStars = () => SCENARIOS.reduce((a, c) => a + starsOfId(c.id).filter(Boolean).length, 0);
 const isOpen = c => unlocks.tiers || totalStars() >= TIERS[c.tier - 1].need;
@@ -13834,8 +13991,8 @@ function bestText(c) {
 }
 // 50.6.4: the tier list (Henry picked option A, Nov 5): each tier the ladder shows and its level slots. A slot with no level yet shows a TBD chip, never a dummy
 // level (that would add stars nobody can earn, move the tiers' needs and give Manhunt a Next). A new tier is one entry here; its levels come from SCENARIOS.
-const TIER_LIST = [{ t: 1, slots: 3 }, { t: 2, slots: 3 }, { t: 3, slots: 3 }, { t: 4, slots: 3 }];      // 50.8.1: Tier 4
-const ladTiers = () => Array.from({ length: Math.max(TIER_LIST.length, TIERS.length) }, (_, i) => ({ t: i + 1, slots: (TIER_LIST[i] || { slots: 3 }).slots }));
+const TIER_LIST = [{ t: 1, slots: 3 }, { t: 2, slots: 3 }, { t: 3, slots: 3 }, { t: 4, slots: 3 }, { t: 5, slots: 1, temp: true, name: 'Tier 4 extras (temporary)' }];      // 50.8.1: Tier 4; 50.8.4: the temporary Tier 5 (overflow)
+const ladTiers = () => Array.from({ length: Math.max(TIER_LIST.length, TIERS.length) }, (_, i) => ({ t: i + 1, slots: (TIER_LIST[i] || { slots: 3 }).slots, temp: !!(TIER_LIST[i] || {}).temp, name: (TIER_LIST[i] || {}).name }));
 const LOCK2 = '<svg class="lk2" viewBox="0 0 8 10" aria-hidden="true"><path d="M2 4V3a2 2 0 014 0v1" fill="none" stroke="currentColor"/><rect x=".5" y="4" width="7" height="5.5" rx="1" fill="currentColor"/></svg>';
 let ladIdx = null, ladSwipe = null, ladSwiped = 0;      // the card in front (null: the tier of the last level played, worked out on the next render)
 function renderLadder() {
@@ -13848,7 +14005,7 @@ function renderLadder() {
     const right = !lv.length ? `${LOCK2}<span class="vh">Locked</span>` : open ? `<span class="ts">${starSvg(true)}${got} of ${lv.length * 3}<span class="vh"> stars</span></span>` : `<span class="lkl">${LOCK2}Earn ${more} more ${more === 1 ? 'star' : 'stars'} to unlock</span>`;      // 50.6.5: what the pictures say, said (WC)
     const rows = lv.map(c => `<button class="chcard${open ? '' : ' locked'}" data-c="${c.id}"${open ? '' : ' aria-disabled="true"'}><b>${c.name}</b><span class="d">${nameText(c.card || c.desc, names)}</span><span class="best">${bestText(c)}</span>${starRow(starsOfId(c.id))}</button>`).join('')
       + '<div class="lvtbd"><b>TBD</b></div>'.repeat(Math.max(0, x.slots - lv.length));
-    return `<div class="tcard" data-i="${i}"><div class="tier"><span>Tier ${x.t}</span>${right}</div><div class="lvs">${rows}</div></div>`;
+    return `<div class="tcard" data-i="${i}"><div class="tier"><span>${x.name || 'Tier ' + x.t}</span>${right}</div><div class="lvs">${rows}</div></div>`;
   }).join('');
   placeLadder(true);
 }
@@ -13904,6 +14061,8 @@ function goalState(g, P) {
     case 'kos': { const k = G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : 0; return k >= g.v ? { s: 'ok', n: '' } : { s: 'pending', n: `${k} of ${g.v}` }; }      // 50.7.15
     case 'allalive': return starMet(g) ? { s: 'pending', n: '' } : { s: 'fail', n: 'missed' };      // 50.8.1
     case 'nokoyou': return starMet(g) ? { s: 'pending', n: '' } : { s: 'fail', n: 'missed' };      // 50.8.1
+    case 'tunnels': { if (starMet(g)) return { s: 'ok', n: '' }; const F = G.tunnels ? G.tunnels.first : []; const me = F.filter(f => f && f[1] === PLAYER).length, them = F.filter(f => f && f[1] !== PLAYER).length; if (F.length - them < g.v) return { s: 'fail', n: 'missed' }; return { s: 'pending', n: me ? `${me} of ${g.v}` : '' }; }      // 50.8.4
+    case 'notunnel': { if (!starMet(g)) return { s: 'fail', n: 'missed' }; return { s: 'pending', n: '' }; }      // 50.8.4
     case 'undertow': { if (!starMet(g)) return { s: 'fail', n: 'missed' }; const k = G.river ? G.river.toll[PLAYER] : 0; return { s: 'pending', n: k ? `${k} lost` : '' }; }      // 50.8.3 (WC's draft words)
     case 'holdtime': { if (starMet(g)) return { s: 'ok', n: '' }; const k = G.river ? Math.floor(G.river.rockTime[PLAYER] + 1e-6) : 0; return { s: 'pending', n: k ? `${k} of ${g.v} s` : '' }; }      // 50.8.3
     case 'cutmax': { if (!starMet(g)) return { s: 'fail', n: 'missed' }; const S = G.supply; return { s: 'pending', n: S && S.cut[PLAYER] ? `${S.cut[PLAYER]} cut off now` : '' }; }      // 50.8.2 (DC's words)
@@ -14549,6 +14708,7 @@ function renderInfo() {
     (G.ice && !S && G.ice.of[n.id] >= 0 ? (f => `<div class="il">Ice ${f.w} of ${Math.max(0, Math.floor(f.lim))}${f.crackT != null ? ' &middot; cracking' : f.cracks ? ' &middot; cracked' : ''}</div>`)(G.ice.floes[G.ice.of[n.id]]) : G.ice && !S ? `<div class="il">Solid ground</div>` : '') +      // 50.7.15: Thin Ice: the floe's weight and limit (DC's words)
     (sp ? `<div>${sp.text}</div>` : '') + (n.crown ? `<div>${G.crown2 >= 0 ? 'Hold both crowns' : 'Hold the crown'} for ${kothGoal(PLAYER)} seconds in total to win.${G.kothRival ? ` Rivals need ${G.kothRival}.` : ''}${G.wander ? ` It moves once someone banks ${G.wander.stint} seconds here.` : ''}</div>` : '') +
     (G.wander && n.id === G.wander.next && !n.crown ? `<div>The crown moves here next.</div>` : '') +
+    (G.tunnels && G.tunnels.mate[n.id] ? `<div>${G.tunnels.found[G.tunnels.mate[n.id][1]] ? 'A tunnel mouth, and its other end is on the map.' : 'A tunnel mouth, and where it comes out is still hidden.'}</div>` : '') +      // 50.8.4 (WC's first-contact draft)
     (G.river && G.river.cur.some(c => c[0] === n.id) ? `<div>Troops ride the river down from here, fast and whole.</div>` : '') + (G.river && G.river.cur.some(c => c[1] === n.id) ? `<div>Troops climbing the river from here lose 1 in 3.</div>` : '') +      // 50.8.3 (WC's draft words)
     (G.supply && n.owner >= 0 && !n.sup ? `<div>${n.owner === PLAYER ? 'Cut off from home, so it doesn\'t grow or count toward your army limit.' : 'Cut off from ' + TEAM_NAMES[n.owner] + '\'s home, so it doesn\'t grow or count toward its army limit.'}</div>` : '');      // 50.8.2 (WC's words)      // 50.8.1: Wandering Crown (DC's words)
 }
@@ -14605,6 +14765,18 @@ function selCheck() {                              // a selection ends when its 
   return false;
 }
 
+let archTold = false;
+function archTap(m) {      // 50.8.4: Secret Tunnels: a tap on a mouth's arch sends troops down it (blind, if it isn't found yet)
+  const now = performance.now() / 1000, n = G.nodes[m], a = archXY(m);
+  const from = selValid() && selBase !== m ? selBase : null; selBase = null; lastTap = { id: -1, t: 0 }; lastFromSel = -1;
+  if (n.owner !== PLAYER) { uiFx.push({ k: 'no', x: a.x, y: a.y, b: now }); if (!archTold) { archTold = true; toast('You can only send troops down a tunnel mouth you hold.', '#e8dcc0'); } return; }
+  const r = tunnelSend(PLAYER, m, settings.send, from == null ? (t => atBase(t, m)) : Object.assign(t => atBase(t, from), { src: from }));
+  if (r) {
+    G._orders = (G._orders | 0) + 1; buzz('tap'); orderTap(r.moved); uiFx.push({ k: 'go', x: a.x, y: a.y, b: now });
+    if (r.edges.length && G.tunnels.found[G.tunnels.mate[m][1]]) hl.push({ edges: r.edges, b: now });      // an unfound tunnel's route is never shown
+    if (G.lock[PLAYER] != null) setLock(PLAYER, null);
+  } else uiFx.push({ k: 'no', x: a.x, y: a.y, b: now });
+}
 let truceTold = -99;
 
 // ---- XL: test-only match logger (LOGGER BUILD, never ships) ----
@@ -14613,7 +14785,7 @@ function xlOwners() { return G.nodes.map(n => n.owner === NEUTRAL ? '-' : n.owne
 function xlNew() {
   XL.g = G; XL.lastSnap = -999; XL.saved = performance.now();
   XL.log = {
-    build: 'Build 50.8.3 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
+    build: 'Build 50.8.4 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
     view: [innerWidth, innerHeight, devicePixelRatio], quality: quality, qualFix: qualFix,
     opts: window.__xlOpts || null, seed: G.seed, size: G.sizeName, diff: G.diffName, shape: G.shape, mods: G.mods,
     teams: G.teams.map(T => ({ i: T.i, active: !!T.active, style: T.style && T.style.name })),
@@ -14647,7 +14819,7 @@ function xlTick() {
 function xlSave() { XL.saved = performance.now(); try { if (XL.log) localStorage.setItem('ice-xlog-cur', JSON.stringify(XL.log)); } catch (_) {} }
 function xlFinish() {
   if (watching || !XL.log || XL.g !== G) return;
-  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, crown4: G.wander ? { stints: G.wander.stints.concat(G.wander.per.map((v, i) => v > 0 ? [+G.wander.t0.toFixed(1), G.crown, i, +v.toFixed(1), false] : null).filter(Boolean)), jumps: G.wander.jumps.slice(), picks: G.wander.picks.slice(), inherit: G.wander.inherit.slice(), totals: G.wander.totals.slice(), next: G.wander.next, kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]), lostAt: G.wander.lost.slice(), crownTakes: G.log.filter(e => e.k === 'crown').map(e => [+e.t.toFixed(1), e.a, e.b]) } : null, river: G.river ? { legs: G.river.legs.slice(), toll: G.river.toll.slice(), rockTime: G.river.rockTime.map(v => +v.toFixed(1)), floods: G.river.floods.slice(), lostAt: G.river.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, supply4: G.supply ? { cuts: G.supply.cuts.slice(), rejoins: G.supply.rejoins.slice(), drained: G.supply.drained.slice(), peak: G.supply.peak.slice(), waves: G.supply.waves.slice(), lostAt: G.supply.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
+  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, crown4: G.wander ? { stints: G.wander.stints.concat(G.wander.per.map((v, i) => v > 0 ? [+G.wander.t0.toFixed(1), G.crown, i, +v.toFixed(1), false] : null).filter(Boolean)), jumps: G.wander.jumps.slice(), picks: G.wander.picks.slice(), inherit: G.wander.inherit.slice(), totals: G.wander.totals.slice(), next: G.wander.next, kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]), lostAt: G.wander.lost.slice(), crownTakes: G.log.filter(e => e.k === 'crown').map(e => [+e.t.toFixed(1), e.a, e.b]) } : null, tunnels: G.tunnels ? { pairing: G.tunnels.pairing, pairs: G.tunnels.pairs, found: G.tunnels.found.slice(), first: G.tunnels.first.slice(), uses: G.tunnels.uses.slice(), sends: G.tunnels.n.slice(), losses: G.tunnels.losses.slice(), lostAt: G.tunnels.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, river: G.river ? { legs: G.river.legs.slice(), toll: G.river.toll.slice(), rockTime: G.river.rockTime.map(v => +v.toFixed(1)), floods: G.river.floods.slice(), lostAt: G.river.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, supply4: G.supply ? { cuts: G.supply.cuts.slice(), rejoins: G.supply.rejoins.slice(), drained: G.supply.drained.slice(), peak: G.supply.peak.slice(), waves: G.supply.waves.slice(), lostAt: G.supply.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
   xlSave();
 }
 function xlPre(n, from) {
@@ -14670,6 +14842,7 @@ function handleTap(px, py) {
   audioOn();
   if (watching) return;                             // spectating: look around, no orders
   selCheck();
+  if (G.tunnels) { const am = archHit(px, py); if (am >= 0) { archTap(am); return; } }      // 50.8.4: a mouth's arch
   const n = pickNode(px, py);
   if (!n) for (const a of arrowHits) if ((a.x - px) ** 2 + (a.y - py) ** 2 < 30 * 30) { centerOn(a.n.x, a.n.y); return; }      // a base under the finger wins over an arrow beside it
   if (!n) {                                          // a tap on empty space clears the selection, and now you can see it: the ring collapses and the phone ticks
@@ -15822,4 +15995,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.8.3, from source sha256 b127205b21171d55 -->
+<!-- Aiced build 50.8.4, from source sha256 a8bdcb1d8ea0eb98 -->

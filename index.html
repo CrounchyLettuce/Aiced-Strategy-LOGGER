@@ -63,6 +63,13 @@ body { position: relative; }
 #sendTri { position: absolute; right: 10px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 #sendTri button { pointer-events: auto; width: 52px; min-height: 52px; font-size: 15px; }
 #sendTri button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+#chg { display: flex; justify-content: space-between; box-sizing: border-box; width: 52px; padding: 5px 4px; border-radius: 12px; background: rgba(8,10,16,.6); }   /* 50.8.5: Clockwork's order charges */
+#chg[hidden] { display: none; }
+#chg i { width: 13px; height: 13px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--blue); background: conic-gradient(var(--blue) calc(var(--f, 1) * 360deg), rgba(255,255,255,.08) 0); }
+#chg.full i { box-shadow: 0 0 6px 1px var(--blue); }
+#chg.no { animation: chgNo .34s; }
+@keyframes chgNo { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { #chg.no { animation: none; outline: 2px solid #ff6b5e; } }
 #hud.onearmy #sendTri button[aria-disabled="true"] { opacity: .35; }   /* 50.5.0: One Army, every order is the whole army */
 #mapWrap > * { pointer-events: auto; }
 #bMap {
@@ -787,6 +794,7 @@ body:has(#menu.shopOn:not([hidden])) #hud { visibility: hidden; }     /* Styles 
     </button>
   </div>
   <div id="sendTri" role="group" aria-label="How much of your army each tap sends">
+    <div id="chg" hidden role="img" aria-label="Orders ready: 3 of 3"><i></i><i></i><i></i></div>
     <button class="ctl" data-send="0.25" aria-pressed="false" aria-label="Send 25% of your army">25%</button>
     <button class="ctl" data-send="0.5" aria-pressed="false" aria-label="Send 50% of your army">50%</button>
     <button class="ctl" data-send="1" aria-pressed="true" aria-label="Send 100% of your army">100%</button>
@@ -814,7 +822,7 @@ body:has(#menu.shopOn:not([hidden])) #hud { visibility: hidden; }     /* Styles 
       <p class="newhere" id="newHere" hidden>New here? Check <b>How to Play</b>.</p>
       <p class="qualnote" id="qualNote" hidden></p>
     </div>
-    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.8.4 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
+    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.8.5 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
     <div class="homeR">
       <button id="bPlay" class="primary big" data-go="scrPlay">Play</button>
       <button class="ghost big2 shopbtn" id="bShop" data-go="scrShop">Shop<i id="shopDot"></i></button>
@@ -1198,6 +1206,8 @@ const DELTA4_AI = { river: { stack: 24, rock: 1.5 } };      // 50.8.3: T4_M3 (Un
 const DELTA4_RED = { smart: 1, spawn: 1.0, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6 };      // AC's spec (spawn 1.0: the map favours Red)
 const TUNNEL4_AI = { delver: { after: 60, bonus: 1.5, guard: 1.0, every: 6 } };      // 50.8.4: T4 Secret Tunnels: the rival's delver term (AC's spec; after 60 s: AC's call, Dec 31): it knows the tunnels from delver.after s
 const TUNNEL4_RED = { smart: 1, spawn: 1.1, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6 };      // AC's spec
+const WHEEL4_AI = { bully: 1.5 };      // 50.8.5: T4 Clockwork: every rival's bully term (AC's spec, LOCKED; 1.5 a start)
+const WHEEL4_RIVAL = { smart: 1, spawn: 1.1, margin: 1.3, frac: 0.75, interval: [2, 3.5], firstThink: 6 };      // AC's spec; spawn 1.1: its first lever, fixed in place Dec 31 (the spec's 1.0: reader won 37 of 48)
 const KEYS_RED = { smart: 1, spawn: 1, margin: 1.4, frac: 0.8, interval: [2, 3.5], firstThink: 8, gate: { lever: 1.0, behind: 0.25, toward: 0.6, def: 0.8 } };      // 50.7.10: T3_M2's rival (the level that replaced Follow the Leader): M7's rival with an early first think; gate: its lever terms (aiThink)
 const LOADED_AI = { smart: 1, spawn: 0.3, margin: 2.6, interval: [6, 9] };         // T1_M3's rival (50.0.9, Bases Loaded): punishes an empty base next to it (smart 1), slow to build and patient, so sending everything down one road costs bases but a newcomer can still win
 const BACK_BLUE = D => Object.assign({}, DIFF.normal, D.truce ? { truce: D.truce } : {}, D.ice ? { ice: D.ice, refuge: D.refuge } : {});      // 50.7.15: and Thin Ice's ice terms      // 50.6.1: blue's AI in a level's backdrop (behind its brief): Normal, plus the level's truce grab numbers; never the rival's own dials
@@ -1284,6 +1294,13 @@ const SCENARIOS = [
     rule: "Six bases are tunnel mouths, joined in pairs underground. {R} knows where each comes out, and you learn when troops first come up. Tap the arch of a mouth you hold to send troops down.",      // WC's first-contact draft (Dec 31, T4_Sealed\T4_M13_TEXT_SEALED.md)
     objective: { type: 'conquest', text: 'Take every base' },
     stars: [{ k: "time", v: 390, t: "Take every base in under 6:30" }, { k: "tunnels", v: 2, t: "Be first through 2 of the 3 tunnels" }, { k: "notunnel", t: "Never lose a base to troops that came through a tunnel" }] },      // A from the sims
+  // 50.8.5: Clockwork (AC's spec, draft 1: the Oct roundup's "Slow" on a Surrounded-style spiral). On the TEMPORARY card "Tier 4 extras" (overflow, not a real Tier 5).
+  { id: 'wheel4', tier: 5, name: "Clockwork", desc: "Three orders, then the clock makes you wait.",
+    size: 'small', teams: 4, active: [0, 1, 2, 3], shape: 'islands', map: 'wheel4', face: 'wide', diff: 'easy', seed: 9415, fair: true, mods: {}, specials: false, forcePair: 'clockwork',
+    aiTune: WHEEL4_AI, teamTune: { 1: WHEEL4_RIVAL, 2: WHEEL4_RIVAL, 3: WHEEL4_RIVAL }, charges: { hold: 3, every: 3, burst: 3 },      // the charge rule (chargeNew)
+    rule: "You can give three orders, and one comes back every 3 seconds. A lock-on uses one, then keeps sending for free, and upgrades cost nothing. Your rivals run on the same clock.",      // WC's first-contact draft (Dec 31, T4_Sealed\T4_M12_TEXT_SEALED.md)
+    objective: { type: 'conquest', text: 'Take every base' },
+    stars: [{ k: "time", v: 330, t: "Take every base in under 5:30" }, { k: "orders", v: 50, t: "Win with 50 orders or fewer" }, { k: "nohome", t: "Win without losing your home base" }] },      // A and B from the sims; C: AC's fallback, Dec 31 (kos 3 came with every win; his rivalko, a rival knocked out by another, came up once in 80 runs even when played for, so it stays an unused kind)
   // 50.6.0: the old Tier 3 and Tier 4 levels (Forge wars, Last stand; Blackout, Double crown, Fortress ring, Aftershock) retired here (Henry, Nov 5): written into the challenge toolbox's section 7; their engine parts stay. Tiers 3 and 4 are rebuilt from scratch in 50.7 and 50.8.
 ];
 // ---- Practice lessons (How to play). 50.4.2: one lesson, the guided match, rebuilt (spec GUIDED_MATCH_SPEC_50.4.md, text GUIDED_MATCH_TEXT_FINAL.md).
@@ -1330,7 +1347,7 @@ function scenarioOpts(id) {
   const c = SCENARIOS.find(x => x.id === id); if (!c) return {};
   return { scenarioId: c.id, map: c.map, size: c.size, teams: c.teams, shape: c.shape, diff: c.diff, seed: c.seed, mods: c.mods, specials: c.specials,
     specialKinds: c.specialKinds, surround: c.surround, playerTroops: c.playerTroops, fair: c.fair, persona: c.persona, objective: c.objective, stars: c.stars,
-    aiTune: c.aiTune, hpMul: c.hpMul, fogScale: c.fogScale, quake: c.quake, crowns: c.crowns, kothTarget: c.kothTarget, kothRival: c.kothRival, oneArmy: c.oneArmy, truce: c.truce, active: c.active, teamTune: c.teamTune, pact: c.pact, hunt: c.hunt, nest: c.nest, echo: c.echo, gates: c.gates, ice: c.ice, wander: c.wander, supply: c.supply, river: c.river, tunnels: c.tunnels };
+    aiTune: c.aiTune, hpMul: c.hpMul, fogScale: c.fogScale, quake: c.quake, crowns: c.crowns, kothTarget: c.kothTarget, kothRival: c.kothRival, oneArmy: c.oneArmy, truce: c.truce, active: c.active, teamTune: c.teamTune, pact: c.pact, hunt: c.hunt, nest: c.nest, echo: c.echo, gates: c.gates, ice: c.ice, wander: c.wander, supply: c.supply, river: c.river, tunnels: c.tunnels, charges: c.charges };
 }
 function starMet(g) {
   const P = G.teams[PLAYER];
@@ -1347,7 +1364,9 @@ function starMet(g) {
     case 'netlost': return !!G.nest && G.nest.netLost < g.v;      // 50.7.1: fewer than g.v of your troops killed by neutral help
     case 'bases': return P.bases >= g.v;
     case 'icelost': return !!G.ice && G.ice.lost[PLAYER] < g.v;      // 50.7.15: fewer than g.v of your troops lost to the ice
-    case 'kos': return !!G.ice && G.ice.kos.filter(e => e[2] === PLAYER).length >= g.v;      // 50.7.15: at least g.v colours knocked out by you (not by the ice)
+    case 'kos': return (G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : kosBy(PLAYER)) >= g.v;      // 50.7.15: at least g.v colours knocked out by you (not by the ice); 50.8.5: in every level
+    case 'orders': return !!G.charges && G.charges.orders[PLAYER] <= g.v;      // 50.8.5: Clockwork: your charged orders
+    case 'rivalko': return rivalKos() >= g.v;      // 50.8.5: a rival knocked out by another rival
     case 'allalive': return !G.log.some(e => e.k === 'out' && e.b !== PLAYER);      // 50.8.1: no rival knocked out, by anyone
     case 'nokoyou': return !G.log.some(e => e.k === 'out' && e.b !== PLAYER && e.a === PLAYER);      // 50.8.1: no rival knocked out by you
     case 'alljumps': return !!G.wander && G.wander.jumps.every(j => j[3] === PLAYER);      // 50.8.1: every crown jump yours
@@ -1493,6 +1512,12 @@ STATIC_MAPS.tunnel4 = { id: 'tunnel4', w: 1500, h: 1000, size: 'small',      // 
   starts: [0,20], owned: { 10: 1 }, specials: {}, shape: 'islands',
   garrison: {"0":10,"1":9,"2":12,"3":9,"4":12,"5":9,"6":11,"7":11,"8":12,"9":9,"10":12,"11":9,"12":9,"13":11,"14":11,"15":12,"16":9,"17":9,"18":12,"19":9,"20":10} };
 STATIC_MAPS.tunnel4.deco = { kind: 'islands', groups: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], hulls: [[[422,59],[402,56],[385,57],[368,60],[354,67],[341,77],[322,87],[295,98],[263,109],[223,121],[191,133],[166,147],[149,160],[139,175],[133,190],[130,206],[130,223],[133,240],[138,255],[144,267],[151,277],[159,285],[169,291],[179,296],[191,300],[204,303],[224,300],[249,291],[282,277],[320,258],[352,244],[377,234],[395,229],[407,229],[426,233],[450,241],[481,254],[519,271],[557,280],[594,281],[633,274],[671,259],[704,248],[731,240],[753,236],[769,236],[791,239],[818,246],[850,257],[888,271],[926,278],[964,278],[1002,271],[1040,257],[1072,246],[1099,240],[1120,236],[1135,237],[1152,240],[1171,244],[1192,251],[1215,260],[1232,273],[1244,289],[1251,309],[1252,333],[1236,357],[1203,382],[1154,407],[1088,432],[1034,450],[993,463],[965,469],[949,469],[927,464],[899,456],[865,444],[825,427],[785,419],[745,418],[706,426],[666,441],[632,452],[604,460],[582,464],[566,464],[543,461],[514,454],[479,444],[438,429],[397,423],[356,425],[315,434],[275,452],[240,465],[212,474],[190,479],[174,479],[159,482],[146,486],[134,493],[124,501],[115,511],[108,521],[103,533],[99,546],[97,559],[98,573],[101,587],[106,601],[109,623],[111,650],[110,685],[108,726],[108,760],[111,788],[117,808],[125,821],[141,835],[165,848],[198,862],[239,876],[274,889],[302,901],[324,913],[339,924],[353,932],[367,937],[379,939],[390,939],[401,937],[412,932],[424,927],[435,919],[448,912],[465,905],[483,899],[504,894],[524,890],[543,887],[560,886],[576,886],[598,891],[626,899],[660,911],[700,928],[740,936],[780,937],[819,929],[859,914],[893,903],[921,895],[943,891],[960,890],[978,891],[996,894],[1015,897],[1035,902],[1052,907],[1068,913],[1081,920],[1092,927],[1103,933],[1114,937],[1125,939],[1136,939],[1149,937],[1162,931],[1177,922],[1193,911],[1209,900],[1225,890],[1241,881],[1258,873],[1274,866],[1289,861],[1303,858],[1316,857],[1328,854],[1339,850],[1349,845],[1358,838],[1366,831],[1372,822],[1378,813],[1383,803],[1386,792],[1388,781],[1388,768],[1387,755],[1384,742],[1379,730],[1372,719],[1364,709],[1355,700],[1345,693],[1335,688],[1325,684],[1314,682],[1302,681],[1289,682],[1276,685],[1264,689],[1253,695],[1242,703],[1233,713],[1222,722],[1208,731],[1194,739],[1177,747],[1161,754],[1146,759],[1132,762],[1119,763],[1100,761],[1076,755],[1047,746],[1012,733],[975,727],[936,728],[896,736],[854,751],[819,762],[791,770],[769,773],[753,773],[732,769],[706,761],[674,749],[636,733],[597,724],[558,723],[517,729],[476,744],[441,754],[414,760],[393,763],[380,762],[364,759],[347,754],[327,747],[306,737],[290,724],[277,706],[270,684],[266,658],[270,636],[280,619],[297,606],[321,599],[342,593],[362,589],[380,587],[395,586],[417,589],[444,596],[477,607],[516,621],[556,628],[595,627],[634,619],[674,604],[707,593],[735,585],[756,582],[772,582],[794,586],[823,594],[858,606],[901,622],[941,631],[980,632],[1018,626],[1053,612],[1084,601],[1111,594],[1132,590],[1150,590],[1165,588],[1179,583],[1192,575],[1203,565],[1217,555],[1234,545],[1254,535],[1277,525],[1297,517],[1317,511],[1334,507],[1350,504],[1364,499],[1378,491],[1390,481],[1401,467],[1408,446],[1411,416],[1410,379],[1405,334],[1401,296],[1400,264],[1402,240],[1405,223],[1406,207],[1406,194],[1403,182],[1398,172],[1392,163],[1386,154],[1378,147],[1369,140],[1358,135],[1346,131],[1332,129],[1316,128],[1295,124],[1267,115],[1235,101],[1197,84],[1158,75],[1118,73],[1079,79],[1039,93],[1004,104],[976,111],[953,114],[937,114],[914,111],[886,104],[851,93],[811,79],[772,73],[734,73],[697,81],[660,96],[630,107],[605,114],[585,118],[571,117],[556,115],[540,112],[522,107],[504,100],[489,93],[477,86],[467,80],[461,73],[451,68],[438,63]]] };
+STATIC_MAPS.wheel4 = { id: 'wheel4', w: 1500, h: 1000, size: 'small',      // 50.8.5: AC's map (a three-armed spiral, you at the hub; draft 1, Dec 30)
+  nodes: [[750,500],[870,375],[975,257],[724,253],[1174,251],[1249,384],[1388,576],[991,97],[850,633],[949,753],[1079,608],[857,873],[649,850],[334,835],[1146,843],[530,492],[326,490],[447,638],[219,376],[352,266],[529,88],[113,561]],
+  edges: [[0,1],[1,2],[1,3],[2,4],[4,5],[5,6],[3,2],[3,7],[7,4],[6,10],[0,8],[8,9],[8,10],[9,11],[11,12],[12,13],[10,9],[10,14],[14,11],[13,17],[0,15],[15,16],[15,17],[16,18],[18,19],[19,20],[17,16],[17,21],[21,18],[20,3]],
+  starts: [0,5,12,19], specials: {}, shape: 'islands',
+  garrison: {"0":10,"1":12,"2":9,"3":9,"4":9,"5":10,"6":14,"7":9,"8":12,"9":9,"10":9,"11":9,"12":10,"13":14,"14":9,"15":12,"16":9,"17":9,"18":9,"19":10,"20":14,"21":9} };
+STATIC_MAPS.wheel4.deco = { kind: 'islands', groups: [0,0,0,0,0,0,1,0,0,0,0,0,0,2,0,0,0,0,0,0,3,0], hulls: [[[410,212],[400,203],[388,195],[376,190],[363,187],[349,187],[331,193],[310,206],[285,226],[256,252],[232,274],[211,290],[193,301],[180,307],[165,323],[148,347],[129,380],[109,422],[91,456],[75,484],[61,504],[50,517],[41,530],[35,543],[33,555],[33,567],[34,578],[37,589],[40,599],[46,607],[52,615],[59,622],[67,628],[75,634],[86,637],[97,639],[110,640],[124,639],[154,644],[200,654],[262,670],[339,690],[401,704],[447,709],[478,708],[494,699],[508,684],[522,665],[535,641],[547,612],[564,590],[587,575],[615,568],[648,567],[678,571],[703,579],[724,592],[741,609],[755,625],[765,640],[773,654],[778,667],[786,681],[798,696],[814,712],[833,729],[845,745],[849,759],[845,772],[833,783],[817,791],[798,795],[774,795],[747,792],[723,789],[703,785],[687,780],[675,774],[663,771],[650,770],[637,772],[623,775],[610,782],[599,792],[588,806],[579,824],[574,841],[574,859],[579,876],[588,894],[598,908],[607,918],[617,925],[626,928],[637,930],[648,931],[659,930],[672,927],[688,926],[708,926],[732,928],[759,931],[784,934],[804,939],[822,943],[836,949],[850,952],[864,952],[878,949],[892,944],[914,938],[945,933],[985,928],[1032,923],[1072,920],[1103,919],[1126,919],[1141,922],[1154,922],[1168,919],[1181,914],[1193,907],[1203,897],[1211,885],[1217,870],[1222,853],[1223,837],[1222,822],[1217,808],[1209,796],[1201,778],[1192,754],[1183,724],[1173,689],[1165,660],[1161,635],[1158,617],[1159,603],[1158,591],[1155,580],[1152,570],[1146,562],[1139,554],[1129,546],[1116,539],[1101,533],[1087,530],[1072,530],[1058,532],[1044,538],[1025,543],[1002,547],[974,551],[941,555],[913,554],[890,549],[872,540],[859,526],[855,511],[859,495],[873,479],[896,461],[914,445],[928,429],[938,415],[945,403],[954,389],[966,375],[981,361],[999,346],[1020,335],[1043,328],[1068,325],[1097,326],[1120,333],[1139,345],[1152,363],[1161,387],[1171,408],[1181,425],[1191,438],[1201,447],[1212,455],[1223,460],[1235,463],[1247,465],[1259,464],[1269,463],[1279,460],[1288,455],[1297,450],[1305,442],[1312,434],[1319,424],[1324,413],[1328,402],[1329,390],[1329,378],[1327,366],[1321,353],[1312,340],[1301,327],[1289,310],[1276,288],[1263,262],[1249,232],[1235,208],[1222,190],[1210,179],[1198,174],[1182,165],[1163,151],[1140,133],[1113,111],[1090,91],[1073,73],[1059,58],[1051,46],[1039,36],[1025,29],[1008,24],[988,22],[971,24],[955,28],[942,36],[931,47],[906,64],[868,87],[817,117],[752,153],[702,182],[668,206],[649,224],[645,235],[644,247],[644,259],[645,271],[649,282],[659,296],[675,312],[698,330],[727,350],[744,368],[751,385],[745,399],[728,412],[708,421],[685,426],[658,429],[627,427],[601,426],[580,423],[562,419],[549,415],[537,412],[524,412],[512,414],[500,418],[484,421],[465,422],[442,423],[415,423],[394,422],[376,420],[363,417],[355,413],[347,409],[340,404],[333,398],[327,392],[328,384],[336,374],[351,363],[373,350],[390,339],[404,328],[414,319],[420,310],[425,300],[427,287],[428,271],[427,253],[424,237],[418,224]],[[1463,554],[1457,539],[1448,526],[1438,516],[1425,507],[1410,501],[1395,498],[1381,498],[1366,501],[1351,507],[1338,516],[1328,526],[1319,539],[1313,554],[1310,569],[1310,583],[1313,598],[1319,613],[1328,626],[1338,636],[1351,645],[1366,651],[1381,654],[1395,654],[1410,651],[1425,645],[1438,636],[1448,626],[1457,613],[1463,598],[1466,583],[1466,569]],[[409,813],[403,798],[394,785],[384,775],[371,766],[356,760],[341,757],[327,757],[312,760],[297,766],[284,775],[274,785],[265,798],[259,813],[256,828],[256,842],[259,857],[265,872],[274,885],[284,895],[297,904],[312,910],[327,913],[341,913],[356,910],[371,904],[384,895],[394,885],[403,872],[409,857],[412,842],[412,828]],[[604,66],[598,51],[589,38],[579,28],[566,19],[551,13],[536,10],[522,10],[507,13],[492,19],[479,28],[469,38],[460,51],[454,66],[451,81],[451,95],[454,110],[460,125],[469,138],[479,148],[492,157],[507,163],[522,166],[536,166],[551,163],[566,157],[579,148],[589,138],[598,125],[604,110],[607,95],[607,81]]] };
 function validateStaticMap(mp) {
   const bad = [], isN = v => typeof v === 'number' && isFinite(v);
   if (!mp || typeof mp !== 'object') return ['not a map'];
@@ -2003,6 +2028,7 @@ function newGame(opts) {
     supply: opts.supply ? supplyNew(opts.supply) : null,      // 50.8.2: the supply rule (Supply Lines)
     river: opts.river && fixed && fixed.currents ? riverNew(fixed, opts.river) : null,      // 50.8.3: the river rule (Undertow)
     tunnels: opts.tunnels && fixed && fixed.mouths ? tunnelNew(fixed, opts) : null,      // 50.8.4: the tunnel rule (Secret Tunnels; it may set opts.tunnelPair)
+    charges: opts.charges ? chargeNew(opts.charges, 5) : null,      // 50.8.5: the charge rule (Clockwork)
     wander: opts.wander && fixed && fixed.crownSpots ? wanderNew(fixed, opts.wander) : null,      // 50.8.1: the wandering crown
     scenarioId: opts.scenarioId || null, practice: opts.practice || null, lesson: opts.lesson ? Object.assign({ awake: false, wokeAt: null }, opts.lesson) : null, obj: opts.objective || { type: 'conquest' }, starGoals: opts.stars || null,
     os: { hold: 0, forges: 0, surv: 0 }, playerLosses: 0,
@@ -2430,6 +2456,7 @@ function update(dt) {
   if (G.supply) supplyStep(dt);      // 50.8.2: the drain
   if (G.river) riverStep(dt);      // 50.8.3: the rock's time
   kothStep(dt);
+  if (G.charges) chargeStep(dt);      // 50.8.5
   if (G.wander && G.mods.koth && G.crown >= 0) wanderStep();      // 50.8.1
   objStep(dt);
   overtimeStep();
@@ -2441,7 +2468,9 @@ function update(dt) {
     if (!T.alive) continue;
     T.aiT -= dt;
     if (T.aiT <= 0) {
-      if (G.lesson) lessonThink(i); else aiThink(i);
+      if (G.lesson) lessonThink(i);
+      else if (G.charges) { const CH = G.charges, o0 = CH.orders[i]; T.burst = CH.have[i] >= CH.hold ? CH.burst - 1 : 0; aiThink(i); T.burst = 0; if (CH.orders[i] - o0 >= 2) CH.bursts.push([+G.t.toFixed(1), i, CH.orders[i] - o0]); }      // 50.8.5: a full bar may burst
+      else aiThink(i);
       const iv = (T.diff.truce && truceOn() && T.diff.truce.interval) || (T.diff.sleep && asleep(i) && T.diff.sleep.interval) || T.diff.interval;      // 50.5.5: Truce's rivals think faster while the truce lasts (50.5.9: and Manhunt's sleeper)
       T.aiT = iv[0] + G.rng() * (iv[1] - iv[0]);
     }
@@ -2515,6 +2544,7 @@ function takeNode(n, team) {
   if (prev === PLAYER) G.playerLosses++;
   if (G.tunnels && prev === PLAYER) { const TN = G.tunnels, h = TN.hitBy; TN.lost.push([+G.t.toFixed(1), n.id, team]); if (h && h.tun != null) TN.losses.push([+G.t.toFixed(1), n.id, team]); }      // 50.8.4: lostAt; a tunnel loss
   if (G.river && prev === PLAYER) G.river.lost.push([+G.t.toFixed(1), n.id, team]);      // 50.8.3: the Logger's lostAt
+  if (G.charges && prev === PLAYER) G.charges.lost.push([+G.t.toFixed(1), n.id, team]);      // 50.8.5: the Logger's lostAt
   if (G.supply) { G.supply.lastTake = n.id; if (prev === PLAYER) G.supply.lost.push([+G.t.toFixed(1), n.id, team]); }      // 50.8.2: the cut point; the Logger's lostAt
   if (G.wander && prev === PLAYER) G.wander.lost.push([+G.t.toFixed(1), n.id, team]);      // 50.8.1: the Logger's lostAt
   n.owner = team; n.hp = n.maxHp * C.flipHP; n.lastHitT = G.t; n.spawnT = C.spawnEvery * 0.5; n.heat = 0;
@@ -3231,6 +3261,45 @@ function riverThink(team) {      // flood: the rival stacks the rock from upstre
 // ---- 50.8.4: Secret Tunnels. Six mouths, three tunnels, the pairing drawn per run. A tunnel is a straight road between its two mouths that only they use.
 // Troops on a tunnel leg are underground (t.ug): nobody fights them and they fight nobody, and an unfound tunnel's troops aren't drawn. It is found for
 // everyone the first time anyone's troops come out of it. You route through a tunnel once it's found (or for one blind send); the rival after delver.after.
+// ---- 50.8.5: Clockwork. Order charges: every colour holds up to CH.hold, starts full, and gets one back every CH.every s while below it (at hold the
+// refill stops). Each send command costs one (the gate is command() itself); upgrades and lock-on streaming are free.
+function chargeNew(o, n) {
+  const hold = o.hold || 3;
+  return Object.assign({ every: 3, burst: 3 }, o, { hold, have: Array(n).fill(hold), next: Array(n).fill(0), orders: Array(n).fill(0), fullTime: Array(n).fill(0),
+    refused: [], refusedN: Array(n).fill(0), log: [], lost: [], bursts: [], free: false, kind: null, no: false });
+}
+function chargeStep(dt) {
+  const CH = G.charges;
+  for (let i = 0; i < G.teams.length; i++) {
+    if (!G.teams[i].alive) continue;
+    if (CH.have[i] >= CH.hold) { CH.fullTime[i] += dt; CH.next[i] = 0; continue; }
+    CH.next[i] += dt;
+    if (CH.next[i] >= CH.every) { CH.have[i]++; CH.next[i] = CH.have[i] >= CH.hold ? 0 : CH.next[i] - CH.every; }
+  }
+}
+function chargeOk(team) {      // may this colour give an order now (refused: counted, and the ui told)
+  const CH = G.charges; if (team < 0 || CH.free || CH.have[team] >= 1) return true;
+  CH.refusedN[team]++; if (team === PLAYER) { CH.refused.push([+G.t.toFixed(1), team]); CH.no = true; }
+  return false;
+}
+function chargeSpend(team, target) {
+  const CH = G.charges; if (team < 0) return;
+  if (CH.free) { CH.log.push([+G.t.toFixed(1), team, target, CH.kind || 'lock', CH.have[team], 0]); return; }      // the lock-on's second tap: the first one paid
+  CH.have[team]--; CH.orders[team]++; CH.log.push([+G.t.toFixed(1), team, target, CH.kind || 'send', CH.have[team], 1]);
+}
+function bullyTop(team) {      // the colour with the most bases, alone at the top and not this one (-1: none)
+  let top = -1, best = -1, tie = false;
+  for (const T of G.teams) { if (!T.alive) continue; if (T.bases > best) { best = T.bases; top = T.i; tie = false; } else if (T.bases === best) tie = true; }
+  return tie || top === team ? -1 : top;
+}
+function rivalKos() {      // rivals whose bases are gone, the last one taken by another rival (the rivalko star)
+  let k = 0; for (const T of G.teams) if (T.i !== PLAYER && G.homes[T.i] >= 0 && T.bases === 0 && G.lastTaker[T.i] > PLAYER && G.lastTaker[T.i] !== T.i) k++;
+  return k;
+}
+function kosBy(team) {      // rivals whose bases are gone, the last one taken by this colour (the kos star outside Thin Ice)
+  let k = 0; for (const T of G.teams) if (T.i !== team && G.homes[T.i] >= 0 && T.bases === 0 && G.lastTaker[T.i] === team) k++;
+  return k;
+}
 function tunnelNew(fixed, opts) {
   const P = fixed.pairings; let k = opts.tunnelPair;
   if (!(k >= 0 && k < P.length)) k = opts.tunnelPair = Math.floor(Math.random() * P.length);      // its own roll (a level's dice are the same every run); kept in startOpts
@@ -3312,6 +3381,7 @@ function followPath(rt, s, target) {
 function command(team, target, frac, filter, maxCost = Infinity, exact) {      // 50.7.4: exact: send that many (M8's Spine copies); filter.src: a one-base send's base
   if (G.oneArmy && G.backdrop && team === PLAYER) { frac = 1; filter = null; maxCost = Infinity; }      // 50.6.1: One Army behind its brief: blue's AI sends its whole army on every order, as the rule does for you
   if (peaceAt(team, G.nodes[target].owner)) return null;      // 50.5.5: no orders at a colour in a truce (50.5.9: nor at a partner in Manhunt's pact)
+  if (G.charges && !chargeOk(team)) return null;      // 50.8.5: Clockwork: no charge, no order
   const nodes = G.nodes, rt = routeTable(team, target), cands = [], stay = (team !== PLAYER || G.autoplay) && G.teams[team].diff.stay || null, kept = {};      // 50.5.0: a challenge rival's held bases (stay) keep their troops; 50.5.1: up to a count per base
   for (const t of G.troops) {
     if (t.team !== team) continue;
@@ -3351,6 +3421,7 @@ function command(team, target, frac, filter, maxCost = Infinity, exact) {      /
     }
   }
   if (G.echo && team === PLAYER && !G.echo.firing) echoRec({ k: filter && filter.src != null ? 'one' : 'pct', target, frac, src: filter && filter.src != null ? filter.src : null, n: moved });      // 50.7.4: M8 copies it
+  if (G.charges) chargeSpend(team, target);      // 50.8.5: it went: one charge
   return { moved, cands: cands.length, sent: k, edges };
 }
 
@@ -3412,6 +3483,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
   const DO = D.defOnly && !full;      // 50.7.4: M8's rival: retreat and defend only, nothing to spend
   if (!DO) aiSpend(team);
   const sm = D.smart || 0, S = statArrays();
+  const bTop = D.bully ? bullyTop(team) : -1;      // 50.8.5: Clockwork's bully term
   if (G.ice && D.ice) iceThink(team);      // 50.7.15
   if (G.wander && D.wander) wanderThink(team);      // 50.8.1
   if (G.supply && D.supply) supplyGuard(team);      // 50.8.2
@@ -3697,6 +3769,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
         if (bPrey >= 0 && o === bPrey) sc += 2.0;   // BOUNTY: the crown (or its challenger) is the prize
         if (D.dly && D.dly.prey && o === PLAYER && !G.autoplay && armyAll4 >= def * D.dly.prey.ratio) sc += D.dly.prey.bonus;     // a slow or meek player: a base he holds with a small defense next to the rival's whole army
         if (MS) sc += MS.rival;
+        if (bTop >= 0 && o === bTop) sc += D.bully;      // 50.8.5: everyone leans on whoever holds the most bases
         if (o === PLAYER && !G.autoplay) sc += D.playerBias;   // nobody gangs up on blue when blue isn't you
         if (G.teams[o].count < T.count * 0.6) sc += 0.3;
       }
@@ -3741,7 +3814,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
     const SL = D.dly && D.dly.sliver;                   // DEADLY: a few more raids, never more than a share of the army, only from quiet bases
     let armyAll = 0; if (SL) for (let i = 0; i < N; i++) armyAll += mine[i];
     for (const nv of nodes) {
-      if (shots >= sm + (SL ? SL.extra : 0)) break;
+      if (shots >= sm + (SL ? SL.extra : 0) + (T.burst || 0)) break;      // 50.8.5: a full bar's burst
       const v = nv.id; if (nv.owner === team) continue;
       if (bAllow && nv.owner >= 0 && !bAllow[nv.owner]) continue;
       if (ZN && !ZN.has(v)) continue;
@@ -10340,6 +10413,7 @@ function hud() {
   }
   if (watching) { setText($('army'), fmt(G.t)); setText($('cap'), ''); }   // match clock instead of your army
   else { setText($('army'), P.count); setText($('cap'), '/' + capOf(PLAYER) + (G.supply && P.count > capOf(PLAYER) ? ' \u2193' : '')); }      // 50.8.2: Supply Lines: the drain
+  if (G.charges) chargeHud();      // 50.8.5
   const segs = $('terr').children; let neu = G.nodes.length;
   for (let i = 0; i < 5; i++) { setStyle(segs[i], 'flexGrow', String(G.teams[i].bases)); neu -= G.teams[i].bases; }
   setStyle(segs[5], 'flexGrow', String(neu));
@@ -13991,7 +14065,7 @@ function bestText(c) {
 }
 // 50.6.4: the tier list (Henry picked option A, Nov 5): each tier the ladder shows and its level slots. A slot with no level yet shows a TBD chip, never a dummy
 // level (that would add stars nobody can earn, move the tiers' needs and give Manhunt a Next). A new tier is one entry here; its levels come from SCENARIOS.
-const TIER_LIST = [{ t: 1, slots: 3 }, { t: 2, slots: 3 }, { t: 3, slots: 3 }, { t: 4, slots: 3 }, { t: 5, slots: 1, temp: true, name: 'Tier 4 extras (temporary)' }];      // 50.8.1: Tier 4; 50.8.4: the temporary Tier 5 (overflow)
+const TIER_LIST = [{ t: 1, slots: 3 }, { t: 2, slots: 3 }, { t: 3, slots: 3 }, { t: 4, slots: 3 }, { t: 5, slots: 2, temp: true, name: 'Tier 4 extras (temporary)' }];      // 50.8.1: Tier 4; 50.8.4: the temporary Tier 5 (overflow); 50.8.5: Clockwork joins it
 const ladTiers = () => Array.from({ length: Math.max(TIER_LIST.length, TIERS.length) }, (_, i) => ({ t: i + 1, slots: (TIER_LIST[i] || { slots: 3 }).slots, temp: !!(TIER_LIST[i] || {}).temp, name: (TIER_LIST[i] || {}).name }));
 const LOCK2 = '<svg class="lk2" viewBox="0 0 8 10" aria-hidden="true"><path d="M2 4V3a2 2 0 014 0v1" fill="none" stroke="currentColor"/><rect x=".5" y="4" width="7" height="5.5" rx="1" fill="currentColor"/></svg>';
 let ladIdx = null, ladSwipe = null, ladSwiped = 0;      // the card in front (null: the tier of the last level played, worked out on the next render)
@@ -14058,7 +14132,11 @@ function goalState(g, P) {
     case 'netlost': { const k = G.nest ? G.nest.netLost : 0; return k >= g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${k} lost · under ${g.v}` }; }      // 50.7.1 (WC's words)
     case 'bases': return { s: P.bases >= g.v ? 'ok' : 'pending', n: `${P.bases}/${g.v}` };
     case 'icelost': { const k = G.ice ? G.ice.lost[PLAYER] : 0; return k >= g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${k} lost · under ${g.v}` }; }      // 50.7.15 (netlost's words)
-    case 'kos': { const k = G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : 0; return k >= g.v ? { s: 'ok', n: '' } : { s: 'pending', n: `${k} of ${g.v}` }; }      // 50.7.15
+    case 'kos': { const k = G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : kosBy(PLAYER); if (k >= g.v) return { s: 'ok', n: '' };      // 50.7.15; 50.8.5: every level
+      if (!G.ice) { let left = 0; for (const T of G.teams) if (T.i !== PLAYER && G.homes[T.i] >= 0 && !(T.bases === 0 && G.lastTaker[T.i] !== PLAYER)) left++; if (left < g.v) return { s: 'fail', n: 'missed' }; }      // a rival another rival finished
+      return { s: 'pending', n: `${k} of ${g.v}` }; }
+    case 'orders': { const k = G.charges ? G.charges.orders[PLAYER] : 0; return k > g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${k} of ${g.v}` }; }      // 50.8.5: Clockwork
+    case 'rivalko': { const k = rivalKos(); if (k >= g.v) return { s: 'ok', n: '' }; let up = 0; for (const T of G.teams) if (T.i !== PLAYER && G.homes[T.i] >= 0 && T.bases > 0) up++; return up < 2 ? { s: 'fail', n: 'missed' } : { s: 'pending', n: '' }; }      // 50.8.5: two rivals must still stand for one to finish the other
     case 'allalive': return starMet(g) ? { s: 'pending', n: '' } : { s: 'fail', n: 'missed' };      // 50.8.1
     case 'nokoyou': return starMet(g) ? { s: 'pending', n: '' } : { s: 'fail', n: 'missed' };      // 50.8.1
     case 'tunnels': { if (starMet(g)) return { s: 'ok', n: '' }; const F = G.tunnels ? G.tunnels.first : []; const me = F.filter(f => f && f[1] === PLAYER).length, them = F.filter(f => f && f[1] !== PLAYER).length; if (F.length - them < g.v) return { s: 'fail', n: 'missed' }; return { s: 'pending', n: me ? `${me} of ${g.v}` : '' }; }      // 50.8.4
@@ -14331,6 +14409,7 @@ function startGame(watch, scen, modeKey, prac, resume) {
   mapBack(null); fling.vx = fling.vy = 0;
   G.autoplay = watching;
   hudEl.classList.toggle('noup', !!G.mods.noup); hudEl.classList.toggle('fog', !!G.mods.fog);
+  $('chg').hidden = !G.charges;      // 50.8.5: Clockwork's pips
   hudEl.classList.toggle('onearmy', !!G.oneArmy); document.querySelectorAll('#sendTri button').forEach(b => { if (G.oneArmy && b.dataset.send !== '1') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); });      // 50.5.0: One Army greys 25% and 50%
   $('kothRow').hidden = !G.mods.koth; $('objRow').hidden = !G.scenarioId; initFog();
   { const strength = !curPrac && !curScen && G.diffName ? (DIFF_LABEL[G.diffName] || '') : ''; $('diffTag').textContent = strength; }      // how strong the rivals are, in one word
@@ -14777,6 +14856,24 @@ function archTap(m) {      // 50.8.4: Secret Tunnels: a tap on a mouth's arch se
     if (G.lock[PLAYER] != null) setLock(PLAYER, null);
   } else uiFx.push({ k: 'no', x: a.x, y: a.y, b: now });
 }
+// ---- 50.8.5: Clockwork's order charges in the HUD: three pips by the send buttons (general, DOM: every look alike)
+let chgTold = false, chgPaid = -1;
+function chargeHud() {
+  const CH = G.charges, el = $('chg'), h = CH.have[PLAYER], pips = el.children;
+  for (let i = 0; i < pips.length; i++) {
+    const f = i < h ? 1 : i === h ? Math.min(1, CH.next[PLAYER] / CH.every) : 0, v = f.toFixed(2);
+    if (pips[i]._f !== v) { pips[i]._f = v; pips[i].style.setProperty('--f', v); }
+  }
+  setClass(el, 'full', h >= CH.hold);
+  const lab = `Orders ready: ${h} of ${CH.hold}`; if (el._lab !== lab) { el._lab = lab; el.setAttribute('aria-label', lab); }
+}
+function chargeNo(x, y) {      // a tap with no charge left
+  const el = $('chg'), now = performance.now() / 1000;
+  el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); buzz('press');
+  uiFx.push({ k: 'no', x, y, b: now });
+  try { if (AC && AC.state === 'running' && settings.sound && audible() && isMusicBox() && MB.nodes) mbTick(MB.nodes, AC.currentTime + 0.01, 900, 0.3, 0, 0.02); } catch (e) {}      // a low, dull tick
+  if (!chgTold) { chgTold = true; toast(`You're out of orders, and one comes back every ${G.charges.every} seconds.`, '#e8c070'); }      // WC's draft (Dec 31)
+}
 let truceTold = -99;
 
 // ---- XL: test-only match logger (LOGGER BUILD, never ships) ----
@@ -14785,7 +14882,7 @@ function xlOwners() { return G.nodes.map(n => n.owner === NEUTRAL ? '-' : n.owne
 function xlNew() {
   XL.g = G; XL.lastSnap = -999; XL.saved = performance.now();
   XL.log = {
-    build: 'Build 50.8.4 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
+    build: 'Build 50.8.5 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
     view: [innerWidth, innerHeight, devicePixelRatio], quality: quality, qualFix: qualFix,
     opts: window.__xlOpts || null, seed: G.seed, size: G.sizeName, diff: G.diffName, shape: G.shape, mods: G.mods,
     teams: G.teams.map(T => ({ i: T.i, active: !!T.active, style: T.style && T.style.name })),
@@ -14819,7 +14916,7 @@ function xlTick() {
 function xlSave() { XL.saved = performance.now(); try { if (XL.log) localStorage.setItem('ice-xlog-cur', JSON.stringify(XL.log)); } catch (_) {} }
 function xlFinish() {
   if (watching || !XL.log || XL.g !== G) return;
-  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, crown4: G.wander ? { stints: G.wander.stints.concat(G.wander.per.map((v, i) => v > 0 ? [+G.wander.t0.toFixed(1), G.crown, i, +v.toFixed(1), false] : null).filter(Boolean)), jumps: G.wander.jumps.slice(), picks: G.wander.picks.slice(), inherit: G.wander.inherit.slice(), totals: G.wander.totals.slice(), next: G.wander.next, kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]), lostAt: G.wander.lost.slice(), crownTakes: G.log.filter(e => e.k === 'crown').map(e => [+e.t.toFixed(1), e.a, e.b]) } : null, tunnels: G.tunnels ? { pairing: G.tunnels.pairing, pairs: G.tunnels.pairs, found: G.tunnels.found.slice(), first: G.tunnels.first.slice(), uses: G.tunnels.uses.slice(), sends: G.tunnels.n.slice(), losses: G.tunnels.losses.slice(), lostAt: G.tunnels.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, river: G.river ? { legs: G.river.legs.slice(), toll: G.river.toll.slice(), rockTime: G.river.rockTime.map(v => +v.toFixed(1)), floods: G.river.floods.slice(), lostAt: G.river.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, supply4: G.supply ? { cuts: G.supply.cuts.slice(), rejoins: G.supply.rejoins.slice(), drained: G.supply.drained.slice(), peak: G.supply.peak.slice(), waves: G.supply.waves.slice(), lostAt: G.supply.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
+  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, crown4: G.wander ? { stints: G.wander.stints.concat(G.wander.per.map((v, i) => v > 0 ? [+G.wander.t0.toFixed(1), G.crown, i, +v.toFixed(1), false] : null).filter(Boolean)), jumps: G.wander.jumps.slice(), picks: G.wander.picks.slice(), inherit: G.wander.inherit.slice(), totals: G.wander.totals.slice(), next: G.wander.next, kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]), lostAt: G.wander.lost.slice(), crownTakes: G.log.filter(e => e.k === 'crown').map(e => [+e.t.toFixed(1), e.a, e.b]) } : null, charges: G.charges ? { log: G.charges.log.slice(), refused: G.charges.refused.slice(), refusedN: G.charges.refusedN.slice(), orders: G.charges.orders.slice(), fullTime: G.charges.fullTime.map(v => +v.toFixed(1)), bursts: G.charges.bursts.slice(), lostAt: G.charges.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, tunnels: G.tunnels ? { pairing: G.tunnels.pairing, pairs: G.tunnels.pairs, found: G.tunnels.found.slice(), first: G.tunnels.first.slice(), uses: G.tunnels.uses.slice(), sends: G.tunnels.n.slice(), losses: G.tunnels.losses.slice(), lostAt: G.tunnels.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, river: G.river ? { legs: G.river.legs.slice(), toll: G.river.toll.slice(), rockTime: G.river.rockTime.map(v => +v.toFixed(1)), floods: G.river.floods.slice(), lostAt: G.river.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, supply4: G.supply ? { cuts: G.supply.cuts.slice(), rejoins: G.supply.rejoins.slice(), drained: G.supply.drained.slice(), peak: G.supply.peak.slice(), waves: G.supply.waves.slice(), lostAt: G.supply.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
   xlSave();
 }
 function xlPre(n, from) {
@@ -14862,15 +14959,17 @@ function handleTap(px, py) {
     if (!selHinted && !coach && !G.oneArmy) { selHinted = true; toast('Selected. Tap where these troops should go. Tap here again to regroup.', TEAM_COLORS[PLAYER], PLAYER); }      // 50.4.2: not in the lesson (its cards say it); the first real match still shows it
     return;
   }
-  if (dbl && lastFromSel === n.id) { lastFromSel = -1; setLock(PLAYER, n.id); return; }                         // double-tap after a send from a selection: just lock on
+  if (dbl && lastFromSel === n.id) { lastFromSel = -1; setLock(PLAYER, n.id); if (G.charges) G.charges.log.push([+G.t.toFixed(1), PLAYER, n.id, 'lock', G.charges.have[PLAYER], 0]); return; }                         // double-tap after a send from a selection: just lock on (50.8.5: the send paid)
   if (truceOn() && n.owner >= 0 && n.owner !== PLAYER) {      // 50.5.5: Truce: a colour cannot be attacked yet (50.5.8: WC's toast)
     uiFx.push({ k: 'no', x: n.x, y: n.y, b: now }); lastFromSel = -1;
     if (now - truceTold > 4) { truceTold = now; const nl = G.nodes.filter(q => q.owner === NEUTRAL).length; toast(`The truce holds while ${nl} neutral ${nl === 1 ? 'base is' : 'bases are'} left.`, '#ffcd30'); }
     return;
   }
+  const CH = G.charges; if (CH) { CH.no = false; CH.free = dbl && chgPaid === n.id; CH.kind = dbl ? 'lock' : from != null ? 'one' : 'send'; }      // 50.8.5: a lock-on is one charge for the send and the lock
   const _pre = xlPre(n, from);
   const r = command(PLAYER, n.id, settings.send, from == null ? undefined : Object.assign(t => atBase(t, from), { src: from }));      // 50.7.4: src (M8 copies a one-base send from the matching base)
   xlEv('o', from == null ? -1 : from, n.id, settings.send, dbl ? 1 : 0, r ? r.moved : -1, r ? r.cands : 0, r ? r.sent : 0, _pre);
+  if (CH) { chgPaid = r && !CH.free ? n.id : -1; CH.free = false; CH.kind = null; if (CH.no) { CH.no = false; lastFromSel = -1; chargeNo(n.x, n.y); return; } }
   lastFromSel = r && from != null ? n.id : -1;
   if (coach) coachSent(n, r);
   if (r) {
@@ -15995,4 +16094,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.8.4, from source sha256 a8bdcb1d8ea0eb98 -->
+<!-- Aiced build 50.8.5, from source sha256 c5fcda19545e4361 -->

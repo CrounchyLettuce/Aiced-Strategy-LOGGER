@@ -130,6 +130,7 @@ body { position: relative; }
 .up.bump { animation: bump .25s ease-out; }
 #hud.watch #upg, #hud.noup #upg, #hud.watch #sendTri, #hud.watch .army .tri { display: none; }
 #hud.fog #terr, #hud.fog #rivals { display: none !important; }   /* fog hides what the other colors hold */
+#hud.dark #rivals { display: none !important; }   /* 50.8.6: Lighthouses: the rivals' army counts would give the dark away */
 @keyframes bump { 40% { transform: scale(.96); } }
 
 @media (orientation: portrait) {
@@ -822,7 +823,7 @@ body:has(#menu.shopOn:not([hidden])) #hud { visibility: hidden; }     /* Styles 
       <p class="newhere" id="newHere" hidden>New here? Check <b>How to Play</b>.</p>
       <p class="qualnote" id="qualNote" hidden></p>
     </div>
-    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.8.5 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
+    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.8.6 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
     <div class="homeR">
       <button id="bPlay" class="primary big" data-go="scrPlay">Play</button>
       <button class="ghost big2 shopbtn" id="bShop" data-go="scrShop">Shop<i id="shopDot"></i></button>
@@ -1208,6 +1209,8 @@ const TUNNEL4_AI = { delver: { after: 60, bonus: 1.5, guard: 1.0, every: 6 } }; 
 const TUNNEL4_RED = { smart: 1, spawn: 1.1, margin: 1.3, frac: 0.8, interval: [2, 3.5], firstThink: 6 };      // AC's spec
 const WHEEL4_AI = { bully: 1.5 };      // 50.8.5: T4 Clockwork: every rival's bully term (AC's spec, LOCKED; 1.5 a start)
 const WHEEL4_RIVAL = { smart: 1, spawn: 1.1, margin: 1.3, frac: 0.75, interval: [2, 3.5], firstThink: 6 };      // AC's spec; spawn 1.1: its first lever, fixed in place Dec 31 (the spec's 1.0: reader won 37 of 48)
+const LIGHT4_AI = { bully: 1.5, lamp: 3.6 };      // lamp x3 (AC, Dec 31)      // 50.8.6: T4 Lighthouses: bully (from Clockwork) and lamp (AC's spec, LOCKED; numbers a start)
+const LIGHT4_RIVAL = { smart: 1, spawn: 0.8, margin: 1.35, frac: 0.75, interval: [2, 3.5], firstThink: 6 };      // AC's spec; spawn 0.8 with {Y}'s head start on L3 (DC's sims, Dec 31)
 const KEYS_RED = { smart: 1, spawn: 1, margin: 1.4, frac: 0.8, interval: [2, 3.5], firstThink: 8, gate: { lever: 1.0, behind: 0.25, toward: 0.6, def: 0.8 } };      // 50.7.10: T3_M2's rival (the level that replaced Follow the Leader): M7's rival with an early first think; gate: its lever terms (aiThink)
 const LOADED_AI = { smart: 1, spawn: 0.3, margin: 2.6, interval: [6, 9] };         // T1_M3's rival (50.0.9, Bases Loaded): punishes an empty base next to it (smart 1), slow to build and patient, so sending everything down one road costs bases but a newcomer can still win
 const BACK_BLUE = D => Object.assign({}, DIFF.normal, D.truce ? { truce: D.truce } : {}, D.ice ? { ice: D.ice, refuge: D.refuge } : {});      // 50.7.15: and Thin Ice's ice terms      // 50.6.1: blue's AI in a level's backdrop (behind its brief): Normal, plus the level's truce grab numbers; never the rival's own dials
@@ -1301,6 +1304,13 @@ const SCENARIOS = [
     rule: "You can give three orders, and one comes back every 3 seconds. A lock-on uses one, then keeps sending for free, and upgrades cost nothing. Your rivals run on the same clock.",      // WC's first-contact draft (Dec 31, T4_Sealed\T4_M12_TEXT_SEALED.md)
     objective: { type: 'conquest', text: 'Take every base' },
     stars: [{ k: "time", v: 330, t: "Take every base in under 5:30" }, { k: "orders", v: 50, t: "Win with 50 orders or fewer" }, { k: "nohome", t: "Win without losing your home base" }] },      // A and B from the sims; C: AC's fallback, Dec 31 (kos 3 came with every win; his rivalko, a rival knocked out by another, came up once in 80 runs even when played for, so it stays an unused kind)
+  // 50.8.6: Lighthouses (AC's spec, draft 2 map: the Oct 12 "counts hidden" fog on a winding sound). On the TEMPORARY card "Tier 4 extras" (overflow, not a real Tier 5).
+  { id: 'light4', tier: 5, name: "Lighthouses", desc: "Night has fallen on the water.",
+    size: 'small', teams: 3, active: [0, 1, 3], shape: 'islands', map: 'light4', face: 'wide', diff: 'easy', seed: 9416, fair: true, mods: {}, specials: false,
+    aiTune: LIGHT4_AI, teamTune: { 1: LIGHT4_RIVAL, 3: LIGHT4_RIVAL }, lights: { r: 430, see: 220, grow: 0.5, growCap: 10 },      // the sight rule (lightNew)
+    rule: "You only see the troops at your own bases and at bases lit by a lighthouse you hold. Everywhere else shows the last count you saw, and {R} and {Y} are just as blind.",      // WC's first-contact draft (Dec 31, T4_Sealed\T4_M15_TEXT_SEALED.md)
+    objective: { type: 'conquest', text: 'Take every base' },
+    stars: [{ k: "time", v: 390, t: "Take every base in under 6:30" }, { k: "holdall", bases: [14, 15, 16], alive: true, t: "Hold all three lighthouses at once before a rival falls" }, { k: "darkwins", v: 10, t: "Take 10 bases you attacked in the dark" }] },      // A from the sims
   // 50.6.0: the old Tier 3 and Tier 4 levels (Forge wars, Last stand; Blackout, Double crown, Fortress ring, Aftershock) retired here (Henry, Nov 5): written into the challenge toolbox's section 7; their engine parts stay. Tiers 3 and 4 are rebuilt from scratch in 50.7 and 50.8.
 ];
 // ---- Practice lessons (How to play). 50.4.2: one lesson, the guided match, rebuilt (spec GUIDED_MATCH_SPEC_50.4.md, text GUIDED_MATCH_TEXT_FINAL.md).
@@ -1347,7 +1357,7 @@ function scenarioOpts(id) {
   const c = SCENARIOS.find(x => x.id === id); if (!c) return {};
   return { scenarioId: c.id, map: c.map, size: c.size, teams: c.teams, shape: c.shape, diff: c.diff, seed: c.seed, mods: c.mods, specials: c.specials,
     specialKinds: c.specialKinds, surround: c.surround, playerTroops: c.playerTroops, fair: c.fair, persona: c.persona, objective: c.objective, stars: c.stars,
-    aiTune: c.aiTune, hpMul: c.hpMul, fogScale: c.fogScale, quake: c.quake, crowns: c.crowns, kothTarget: c.kothTarget, kothRival: c.kothRival, oneArmy: c.oneArmy, truce: c.truce, active: c.active, teamTune: c.teamTune, pact: c.pact, hunt: c.hunt, nest: c.nest, echo: c.echo, gates: c.gates, ice: c.ice, wander: c.wander, supply: c.supply, river: c.river, tunnels: c.tunnels, charges: c.charges };
+    aiTune: c.aiTune, hpMul: c.hpMul, fogScale: c.fogScale, quake: c.quake, crowns: c.crowns, kothTarget: c.kothTarget, kothRival: c.kothRival, oneArmy: c.oneArmy, truce: c.truce, active: c.active, teamTune: c.teamTune, pact: c.pact, hunt: c.hunt, nest: c.nest, echo: c.echo, gates: c.gates, ice: c.ice, wander: c.wander, supply: c.supply, river: c.river, tunnels: c.tunnels, charges: c.charges, lights: c.lights };
 }
 function starMet(g) {
   const P = G.teams[PLAYER];
@@ -1366,6 +1376,8 @@ function starMet(g) {
     case 'icelost': return !!G.ice && G.ice.lost[PLAYER] < g.v;      // 50.7.15: fewer than g.v of your troops lost to the ice
     case 'kos': return (G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : kosBy(PLAYER)) >= g.v;      // 50.7.15: at least g.v colours knocked out by you (not by the ice); 50.8.5: in every level
     case 'orders': return !!G.charges && G.charges.orders[PLAYER] <= g.v;      // 50.8.5: Clockwork: your charged orders
+    case 'holdall': return !!G.lights && (g.alive ? G.lights.allAliveAt : G.lights.allAt) != null;      // 50.8.6: all three lighthouses yours at one moment
+    case 'darkwins': return !!G.lights && G.lights.darkWins.length >= g.v;      // 50.8.6: blind captures
     case 'rivalko': return rivalKos() >= g.v;      // 50.8.5: a rival knocked out by another rival
     case 'allalive': return !G.log.some(e => e.k === 'out' && e.b !== PLAYER);      // 50.8.1: no rival knocked out, by anyone
     case 'nokoyou': return !G.log.some(e => e.k === 'out' && e.b !== PLAYER && e.a === PLAYER);      // 50.8.1: no rival knocked out by you
@@ -1518,6 +1530,12 @@ STATIC_MAPS.wheel4 = { id: 'wheel4', w: 1500, h: 1000, size: 'small',      // 50
   starts: [0,5,12,19], specials: {}, shape: 'islands',
   garrison: {"0":10,"1":12,"2":9,"3":9,"4":9,"5":10,"6":14,"7":9,"8":12,"9":9,"10":9,"11":9,"12":10,"13":14,"14":9,"15":12,"16":9,"17":9,"18":9,"19":10,"20":14,"21":9} };
 STATIC_MAPS.wheel4.deco = { kind: 'islands', groups: [0,0,0,0,0,0,1,0,0,0,0,0,0,2,0,0,0,0,0,0,3,0], hulls: [[[410,212],[400,203],[388,195],[376,190],[363,187],[349,187],[331,193],[310,206],[285,226],[256,252],[232,274],[211,290],[193,301],[180,307],[165,323],[148,347],[129,380],[109,422],[91,456],[75,484],[61,504],[50,517],[41,530],[35,543],[33,555],[33,567],[34,578],[37,589],[40,599],[46,607],[52,615],[59,622],[67,628],[75,634],[86,637],[97,639],[110,640],[124,639],[154,644],[200,654],[262,670],[339,690],[401,704],[447,709],[478,708],[494,699],[508,684],[522,665],[535,641],[547,612],[564,590],[587,575],[615,568],[648,567],[678,571],[703,579],[724,592],[741,609],[755,625],[765,640],[773,654],[778,667],[786,681],[798,696],[814,712],[833,729],[845,745],[849,759],[845,772],[833,783],[817,791],[798,795],[774,795],[747,792],[723,789],[703,785],[687,780],[675,774],[663,771],[650,770],[637,772],[623,775],[610,782],[599,792],[588,806],[579,824],[574,841],[574,859],[579,876],[588,894],[598,908],[607,918],[617,925],[626,928],[637,930],[648,931],[659,930],[672,927],[688,926],[708,926],[732,928],[759,931],[784,934],[804,939],[822,943],[836,949],[850,952],[864,952],[878,949],[892,944],[914,938],[945,933],[985,928],[1032,923],[1072,920],[1103,919],[1126,919],[1141,922],[1154,922],[1168,919],[1181,914],[1193,907],[1203,897],[1211,885],[1217,870],[1222,853],[1223,837],[1222,822],[1217,808],[1209,796],[1201,778],[1192,754],[1183,724],[1173,689],[1165,660],[1161,635],[1158,617],[1159,603],[1158,591],[1155,580],[1152,570],[1146,562],[1139,554],[1129,546],[1116,539],[1101,533],[1087,530],[1072,530],[1058,532],[1044,538],[1025,543],[1002,547],[974,551],[941,555],[913,554],[890,549],[872,540],[859,526],[855,511],[859,495],[873,479],[896,461],[914,445],[928,429],[938,415],[945,403],[954,389],[966,375],[981,361],[999,346],[1020,335],[1043,328],[1068,325],[1097,326],[1120,333],[1139,345],[1152,363],[1161,387],[1171,408],[1181,425],[1191,438],[1201,447],[1212,455],[1223,460],[1235,463],[1247,465],[1259,464],[1269,463],[1279,460],[1288,455],[1297,450],[1305,442],[1312,434],[1319,424],[1324,413],[1328,402],[1329,390],[1329,378],[1327,366],[1321,353],[1312,340],[1301,327],[1289,310],[1276,288],[1263,262],[1249,232],[1235,208],[1222,190],[1210,179],[1198,174],[1182,165],[1163,151],[1140,133],[1113,111],[1090,91],[1073,73],[1059,58],[1051,46],[1039,36],[1025,29],[1008,24],[988,22],[971,24],[955,28],[942,36],[931,47],[906,64],[868,87],[817,117],[752,153],[702,182],[668,206],[649,224],[645,235],[644,247],[644,259],[645,271],[649,282],[659,296],[675,312],[698,330],[727,350],[744,368],[751,385],[745,399],[728,412],[708,421],[685,426],[658,429],[627,427],[601,426],[580,423],[562,419],[549,415],[537,412],[524,412],[512,414],[500,418],[484,421],[465,422],[442,423],[415,423],[394,422],[376,420],[363,417],[355,413],[347,409],[340,404],[333,398],[327,392],[328,384],[336,374],[351,363],[373,350],[390,339],[404,328],[414,319],[420,310],[425,300],[427,287],[428,271],[427,253],[424,237],[418,224]],[[1463,554],[1457,539],[1448,526],[1438,516],[1425,507],[1410,501],[1395,498],[1381,498],[1366,501],[1351,507],[1338,516],[1328,526],[1319,539],[1313,554],[1310,569],[1310,583],[1313,598],[1319,613],[1328,626],[1338,636],[1351,645],[1366,651],[1381,654],[1395,654],[1410,651],[1425,645],[1438,636],[1448,626],[1457,613],[1463,598],[1466,583],[1466,569]],[[409,813],[403,798],[394,785],[384,775],[371,766],[356,760],[341,757],[327,757],[312,760],[297,766],[284,775],[274,785],[265,798],[259,813],[256,828],[256,842],[259,857],[265,872],[274,885],[284,895],[297,904],[312,910],[327,913],[341,913],[356,910],[371,904],[384,895],[394,885],[403,872],[409,857],[412,842],[412,828]],[[604,66],[598,51],[589,38],[579,28],[566,19],[551,13],[536,10],[522,10],[507,13],[492,19],[479,28],[469,38],[460,51],[454,66],[451,81],[451,95],[454,110],[460,125],[469,138],[479,148],[492,157],[507,163],[522,166],[536,166],[551,163],[566,157],[579,148],[589,138],[598,125],[604,110],[607,95],[607,81]]] };
+STATIC_MAPS.light4 = { id: 'light4', w: 1500, h: 1000, size: 'small',      // 50.8.6: AC's map (two shores of a winding sound, three lighthouse skerries that are the only crossings; draft 2, Dec 31)
+  nodes: [[170,560],[150,320],[390,600],[300,820],[560,780],[720,895],[925,890],[640,120],[900,260],[1170,140],[1060,460],[1350,380],[1250,625],[1370,840],[390,180],[700,470],[1030,705]],
+  edges: [[0,1],[0,2],[0,3],[2,4],[3,4],[4,5],[5,6],[7,8],[8,9],[8,10],[9,11],[10,11],[10,12],[11,12],[12,13],[1,14],[14,7],[2,15],[15,10],[6,16],[16,12],[16,13]],
+  starts: [0,9,13], owned: { 16: 2 }, lights: { 14: 430, 15: 430, 16: 430 }, specials: {}, shape: 'islands',
+  garrison: {"0":10,"1":9,"2":9,"3":9,"4":9,"5":9,"6":9,"7":9,"8":9,"9":10,"10":9,"11":9,"12":9,"13":10,"14":13,"15":13,"16":13} };
+STATIC_MAPS.light4.deco = { kind: 'islands', groups: [4,4,4,4,4,4,4,0,0,0,0,0,0,0,1,2,3], hulls: [[[693,64],[675,52],[658,43],[641,39],[624,40],[608,45],[594,52],[582,62],[572,74],[564,89],[560,104],[558,120],[560,136],[565,152],[584,171],[617,194],[665,221],[727,251],[777,277],[815,298],[842,315],[857,327],[873,343],[892,364],[914,389],[937,418],[956,444],[971,466],[982,485],[988,500],[996,513],[1007,523],[1019,532],[1033,538],[1054,553],[1081,576],[1114,607],[1155,646],[1191,689],[1223,734],[1252,782],[1277,832],[1299,871],[1318,899],[1335,916],[1349,921],[1363,923],[1377,923],[1391,921],[1405,916],[1417,909],[1428,901],[1436,892],[1444,881],[1449,870],[1452,859],[1454,846],[1454,834],[1451,821],[1445,807],[1436,794],[1424,780],[1410,762],[1395,740],[1380,714],[1363,683],[1350,658],[1341,638],[1336,624],[1336,615],[1339,600],[1346,577],[1357,547],[1372,511],[1386,481],[1398,457],[1408,440],[1418,429],[1425,418],[1430,407],[1433,395],[1434,382],[1424,358],[1403,324],[1369,280],[1325,224],[1290,179],[1265,144],[1250,119],[1246,105],[1239,93],[1231,82],[1222,74],[1211,66],[1200,61],[1189,58],[1176,56],[1164,56],[1151,58],[1138,64],[1125,71],[1112,82],[1092,95],[1064,109],[1028,126],[985,146],[950,160],[925,169],[907,174],[899,174],[882,168],[857,156],[824,140],[782,117],[747,97],[717,80]],[[468,157],[462,141],[453,128],[442,117],[429,108],[413,102],[398,98],[382,98],[367,102],[351,108],[338,117],[327,128],[318,141],[312,157],[308,172],[308,188],[312,203],[318,219],[327,232],[338,243],[351,252],[367,258],[382,262],[398,262],[413,258],[429,252],[442,243],[453,232],[462,219],[468,203],[472,188],[472,172]],[[778,447],[772,431],[763,418],[752,407],[739,398],[723,392],[708,388],[692,388],[677,392],[661,398],[648,407],[637,418],[628,431],[622,447],[618,462],[618,478],[622,493],[628,509],[637,522],[648,533],[661,542],[677,548],[692,552],[708,552],[723,548],[739,542],[752,533],[763,522],[772,509],[778,493],[782,478],[782,462]],[[1108,682],[1102,666],[1093,653],[1082,642],[1069,633],[1053,627],[1038,623],[1022,623],[1007,627],[991,633],[978,642],[967,653],[958,666],[952,682],[948,697],[948,713],[952,728],[958,744],[967,757],[978,768],[991,777],[1007,783],[1022,787],[1038,787],[1053,783],[1069,777],[1082,768],[1093,757],[1102,744],[1108,728],[1112,713],[1112,697]],[[221,277],[212,265],[202,255],[190,247],[177,241],[163,238],[148,237],[134,239],[119,244],[104,252],[92,262],[82,273],[74,285],[69,299],[67,313],[67,328],[70,342],[76,357],[81,376],[85,400],[89,429],[92,463],[93,492],[93,518],[92,540],[90,558],[91,575],[95,591],[103,606],[114,619],[130,644],[150,682],[174,732],[202,795],[227,843],[249,876],[268,895],[284,900],[300,902],[315,901],[329,898],[343,891],[363,885],[389,878],[421,872],[460,866],[492,862],[517,861],[535,861],[546,864],[559,869],[573,877],[590,888],[608,901],[624,913],[637,925],[646,937],[654,947],[662,956],[671,964],[682,970],[694,975],[706,978],[720,978],[735,975],[751,971],[769,967],[789,964],[812,963],[837,962],[859,963],[879,964],[896,967],[911,971],[926,973],[941,971],[956,966],[971,958],[983,947],[993,934],[1000,918],[1004,900],[1005,883],[1002,866],[994,850],[983,835],[972,823],[960,814],[948,809],[935,806],[923,805],[911,807],[899,810],[887,814],[873,818],[854,821],[833,822],[808,823],[787,822],[768,820],[751,817],[738,813],[723,807],[707,798],[690,787],[672,774],[656,762],[643,750],[634,738],[626,728],[619,719],[610,711],[600,705],[590,700],[576,690],[559,675],[538,655],[514,629],[493,606],[476,585],[463,567],[453,551],[433,537],[403,526],[363,517],[312,511],[273,497],[246,477],[231,451],[228,417],[227,388],[227,362],[228,340],[230,322],[230,305],[227,290]]] };
 function validateStaticMap(mp) {
   const bad = [], isN = v => typeof v === 'number' && isFinite(v);
   if (!mp || typeof mp !== 'object') return ['not a map'];
@@ -2029,6 +2047,7 @@ function newGame(opts) {
     river: opts.river && fixed && fixed.currents ? riverNew(fixed, opts.river) : null,      // 50.8.3: the river rule (Undertow)
     tunnels: opts.tunnels && fixed && fixed.mouths ? tunnelNew(fixed, opts) : null,      // 50.8.4: the tunnel rule (Secret Tunnels; it may set opts.tunnelPair)
     charges: opts.charges ? chargeNew(opts.charges, 5) : null,      // 50.8.5: the charge rule (Clockwork)
+    lights: opts.lights && fixed && fixed.lights ? lightNew(fixed, opts.lights, 5) : null,      // 50.8.6: the sight rule (Lighthouses)
     wander: opts.wander && fixed && fixed.crownSpots ? wanderNew(fixed, opts.wander) : null,      // 50.8.1: the wandering crown
     scenarioId: opts.scenarioId || null, practice: opts.practice || null, lesson: opts.lesson ? Object.assign({ awake: false, wokeAt: null }, opts.lesson) : null, obj: opts.objective || { type: 'conquest' }, starGoals: opts.stars || null,
     os: { hold: 0, forges: 0, surv: 0 }, playerLosses: 0,
@@ -2378,8 +2397,10 @@ function update(dt) {
         if (t.cd <= 0) {
           t.cd = C.atkEvery * (0.85 + G.rng() * 0.3); t.hitT = G.t;
           if (G.tunnels) G.tunnels.hitBy = t;      // 50.8.4: whose hit takes it (notunnel)
+          if (G.lights) G.lights.hitBy = t;      // 50.8.6: a blind capture
           hitBase(hit, t.team, S.bd[ti] * C.atkEvery, t.x, t.y);
           if (G.tunnels) G.tunnels.hitBy = null;
+          if (G.lights) G.lights.hitBy = null;
         }
       }
     }
@@ -2457,6 +2478,7 @@ function update(dt) {
   if (G.river) riverStep(dt);      // 50.8.3: the rock's time
   kothStep(dt);
   if (G.charges) chargeStep(dt);      // 50.8.5
+  if (G.lights) lightStep();      // 50.8.6
   if (G.wander && G.mods.koth && G.crown >= 0) wanderStep();      // 50.8.1
   objStep(dt);
   overtimeStep();
@@ -2545,6 +2567,7 @@ function takeNode(n, team) {
   if (G.tunnels && prev === PLAYER) { const TN = G.tunnels, h = TN.hitBy; TN.lost.push([+G.t.toFixed(1), n.id, team]); if (h && h.tun != null) TN.losses.push([+G.t.toFixed(1), n.id, team]); }      // 50.8.4: lostAt; a tunnel loss
   if (G.river && prev === PLAYER) G.river.lost.push([+G.t.toFixed(1), n.id, team]);      // 50.8.3: the Logger's lostAt
   if (G.charges && prev === PLAYER) G.charges.lost.push([+G.t.toFixed(1), n.id, team]);      // 50.8.5: the Logger's lostAt
+  if (G.lights) { const L = G.lights, h = L.hitBy; L.step = []; if (prev === PLAYER) L.lost.push([+G.t.toFixed(1), n.id, team]); if (team === PLAYER && h && h.team === PLAYER && h.dk === n.id) L.darkWins.push([+G.t.toFixed(1), n.id]); }      // 50.8.6: lostAt; a blind capture
   if (G.supply) { G.supply.lastTake = n.id; if (prev === PLAYER) G.supply.lost.push([+G.t.toFixed(1), n.id, team]); }      // 50.8.2: the cut point; the Logger's lostAt
   if (G.wander && prev === PLAYER) G.wander.lost.push([+G.t.toFixed(1), n.id, team]);      // 50.8.1: the Logger's lostAt
   n.owner = team; n.hp = n.maxHp * C.flipHP; n.lastHitT = G.t; n.spawnT = C.spawnEvery * 0.5; n.heat = 0;
@@ -3300,6 +3323,40 @@ function kosBy(team) {      // rivals whose bases are gone, the last one taken b
   let k = 0; for (const T of G.teams) if (T.i !== team && G.homes[T.i] >= 0 && T.bases === 0 && G.lastTaker[T.i] === team) k++;
   return k;
 }
+// ---- 50.8.6: Lighthouses. Each colour sees its own bases and everything inside the light (r) of a lighthouse it holds; everyone knows the starting
+// layout (seen at 0:00). Troops on roads are seen by everyone; a base's standing troops (its strength) only inside your sight.
+function lightNew(fixed, o, n) {
+  const N = fixed.nodes.length, r = {}; for (const k in fixed.lights) r[k] = o.r || fixed.lights[k];
+  const seenN = new Int32Array(N).fill(-1); for (let i = 0; i < N; i++) if (fixed.garrison && fixed.garrison[i] != null) seenN[i] = fixed.garrison[i];      // the starting layout, seen at 0:00
+  return Object.assign({ grow: 0.5, growCap: 10 }, o, { r, ids: Object.keys(r).map(Number), sight: [], step: [], seenN, seenT: new Float64Array(N).fill(0),
+    sends: [], darkWins: [], owners: [], allAt: null, allAliveAt: null, lost: [], hitBy: null, n });
+}
+function lightSight(team) {      // which bases this colour sees now (cached for the step)
+  const L = G.lights; if (L.step[team] === G.step && L.sight[team]) return L.sight[team];
+  const nodes = G.nodes, N = nodes.length, s = L.sight[team] || (L.sight[team] = new Uint8Array(N)); s.fill(0);
+  const se2 = (L.see || 0) ** 2;      // AC's call (Dec 31): a short sight radius round each base you hold
+  for (const n of nodes) if (n.owner === team) { s[n.id] = 1; if (se2) for (const v of nodes) if ((v.x - n.x) ** 2 + (v.y - n.y) ** 2 <= se2) s[v.id] = 1; }      // (not one road out: every target is one road from a base you hold, so nothing you could hit would ever be hidden; DC's change, Dec 31)
+  for (const k of L.ids) if (nodes[k].owner === team) { const c = nodes[k], rr = L.r[k] * L.r[k]; for (const v of nodes) if ((v.x - c.x) ** 2 + (v.y - c.y) ** 2 <= rr) s[v.id] = 1; }
+  L.step[team] = G.step; return s;
+}
+function lightXY(team, x, y) {      // can this colour see this point (a walker on a road): near a base it holds, or in its light (AC's call, Dec 31)
+  const L = G.lights, se2 = (L.see || 0) ** 2; if (se2) for (const n of G.nodes) if (n.owner === team && (x - n.x) ** 2 + (y - n.y) ** 2 <= se2) return true;
+  return lightIn(team, x, y);
+}
+function lightIn(team, x, y) {      // is a point in the light of a lighthouse this colour holds
+  const L = G.lights; for (const k of L.ids) { const c = G.nodes[k]; if (c.owner === team && (x - c.x) ** 2 + (y - c.y) ** 2 <= L.r[k] * L.r[k]) return true; } return false;
+}
+function lightStep() {      // what you last saw at each base; who holds each lighthouse; star B's moment
+  const L = G.lights, s = lightSight(PLAYER);
+  for (const n of G.nodes) if (s[n.id]) { L.seenN[n.id] = n.owner >= 0 ? n.pres[n.owner + 1] : n.nCount; L.seenT[n.id] = G.t; }      // the base card's 'Defenders'
+  for (const k of L.ids) { const o = G.nodes[k].owner, last = L.owners.filter(e => e[1] === k).pop(); if (!last || last[2] !== o) L.owners.push([+G.t.toFixed(1), k, o]); }
+  if (L.ids.every(k => G.nodes[k].owner === PLAYER)) { if (L.allAt == null) L.allAt = +G.t.toFixed(1); if (L.allAliveAt == null && G.teams.every(T => T.i === PLAYER || !T.active || T.alive)) L.allAliveAt = +G.t.toFixed(1); }      // star B: while both rivals still stand (AC, Dec 31)
+}
+function lampWorth(team, v) {      // how many enemy bases this lighthouse's light would show that this colour can't see now
+  const L = G.lights, c = G.nodes[v], rr = L.r[v] * L.r[v], s = lightSight(team); let k = 0;
+  for (const n of G.nodes) if (!s[n.id] && n.owner !== team && n.owner >= 0 && (n.x - c.x) ** 2 + (n.y - c.y) ** 2 <= rr) k++;
+  return k;
+}
 function tunnelNew(fixed, opts) {
   const P = fixed.pairings; let k = opts.tunnelPair;
   if (!(k >= 0 && k < P.length)) k = opts.tunnelPair = Math.floor(Math.random() * P.length);      // its own roll (a level's dice are the same every run); kept in startOpts
@@ -3382,6 +3439,7 @@ function command(team, target, frac, filter, maxCost = Infinity, exact) {      /
   if (G.oneArmy && G.backdrop && team === PLAYER) { frac = 1; filter = null; maxCost = Infinity; }      // 50.6.1: One Army behind its brief: blue's AI sends its whole army on every order, as the rule does for you
   if (peaceAt(team, G.nodes[target].owner)) return null;      // 50.5.5: no orders at a colour in a truce (50.5.9: nor at a partner in Manhunt's pact)
   if (G.charges && !chargeOk(team)) return null;      // 50.8.5: Clockwork: no charge, no order
+  const LDK = G.lights && team === PLAYER && !G.autoplay ? (lightSight(PLAYER)[target] ? -1 : target) : -2;      // 50.8.6: a send at a base out of your sight
   const nodes = G.nodes, rt = routeTable(team, target), cands = [], stay = (team !== PLAYER || G.autoplay) && G.teams[team].diff.stay || null, kept = {};      // 50.5.0: a challenge rival's held bases (stay) keep their troops; 50.5.1: up to a count per base
   for (const t of G.troops) {
     if (t.team !== team) continue;
@@ -3407,6 +3465,7 @@ function command(team, target, frac, filter, maxCost = Infinity, exact) {      /
   let moved = 0;
   for (let i = 0; i < k; i++) {
     const c = cands[i];
+    if (LDK > -2) c.t.dk = LDK;      // 50.8.6
     c.t.path = c.path; c.t.tgt = null; if (G._etag) c.t.etag = G._etag; else if (G.echo && team === ECHO_RIVAL) c.t.etag = null;      // 50.7.4: what moved it (M8's Logger); 50.7.6: an untagged move clears it (a guard)
     if (c.path.length) {
       moved++;
@@ -3422,6 +3481,7 @@ function command(team, target, frac, filter, maxCost = Infinity, exact) {      /
   }
   if (G.echo && team === PLAYER && !G.echo.firing) echoRec({ k: filter && filter.src != null ? 'one' : 'pct', target, frac, src: filter && filter.src != null ? filter.src : null, n: moved });      // 50.7.4: M8 copies it
   if (G.charges) chargeSpend(team, target);      // 50.8.5: it went: one charge
+  if (LDK > -2) G.lights.sends.push([+G.t.toFixed(1), target, LDK < 0 ? 1 : 0, moved]);      // 50.8.6: the Logger's sends [t, target, seen, troops]
   return { moved, cands: cands.length, sent: k, edges };
 }
 
@@ -3548,7 +3608,14 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
   }
   // fog of war: the AI sees only near its own bases and troops. Elsewhere it remembers the last strength it saw there.
   let seen = null;
-  if (G.mods.fog) {
+  if (G.lights) {      // 50.8.6: Lighthouses: the sight rule; a hidden base is the last strength seen there plus its spawn since (capped)
+    const LG = G.lights; seen = lightSight(team);
+    if (!T.mem) { T.mem = new Float64Array(N); T.memT = new Float64Array(N).fill(G.t); for (let v = 0; v < N; v++) T.mem[v] = enemyAt(v); }      // its first look: the starting layout, as everyone knows it
+    for (let v = 0; v < N; v++) {
+      if (seen[v]) { T.mem[v] = enemyAt(v); T.memT[v] = G.t; }
+      else { const est = T.mem[v] >= 0 ? T.mem[v] + (nodes[v].owner >= 0 ? Math.min(LG.growCap, LG.grow * (G.t - T.memT[v])) : 0) : 9; P6.fill(0, v * 6, v * 6 + 6); P6[v * 6] = est; }
+    }
+  } else if (G.mods.fog) {
     seen = new Uint8Array(N);
     const srcs = [], cellsSeen = new Set();
     for (const n of nodes) if (n.owner === team) srcs.push(n.x, n.y, (FOG_BASE_R * G.fogScale) ** 2);
@@ -3764,6 +3831,7 @@ function aiThink(team, full) {      // 50.7.4: full: a whole turn even for a def
       if (NS && v === NS.heart && o !== team && def < armyAll4) sc += NS.bonus;      // 50.7.1: the Heart, once its cost is under the army
       if (GD) { if (GLV[v]) sc += (GD.lever || 0) + (GD.behind || 0) * gateWorth(team, GLV[v]); else if (LH && LH[v] < 3) sc += GD.toward * (1 - LH[v] / 3); }      // 50.7.10: a lever (and what its gate opens and shuts), or a base on the way to one
       if (IC) { const k = IC.of[v]; if (k >= 0) sc -= IC.floes[k].cracks * IT.cracked; if (T.refuge && T.refuge.v === v && G.t < T.refuge.until) sc += D.refuge.bonus; }      // 50.7.15: a cracked floe is worth less; the refuge
+      if (D.lamp && G.lights && G.lights.r[v]) sc += D.lamp * lampWorth(team, v) / 3;      // 50.8.6: lamp: what this light would show
       if (o === NEUTRAL) sc += 0.6;
       else {
         if (bPrey >= 0 && o === bPrey) sc += 2.0;   // BOUNTY: the crown (or its challenger) is the prize
@@ -5691,6 +5759,71 @@ function pxTunnels(tk) {      // the same on Pixel's grid: dotted lines, and eac
     x.fill();
   }
 }
+// ---- 50.8.6: Lighthouses (general slot G6): lamp marks, your lights' reach, and the bases out of your sight with what you last saw there
+const lightAge = v => G.t - G.lights.seenT[v];
+function lightTag(n) {      // where a hidden base's tag sits: up and right of it, clear of the base
+  const k1 = 1 / V.s, d = Math.max(24, 15 * k1); return V.rot ? { x: n.x - d * 0.8, y: n.y - d * 0.8 } : { x: n.x + d * 0.8, y: n.y - d * 0.8 };
+}
+function drawLights(now) {      /*STYLE:G6*/
+  const L = G.lights, s = lightSight(PLAYER), k1 = 1 / V.s, nodes = G.nodes, light = isInk() || isSand();
+  ctx.save(); ctx.lineCap = 'round';
+  for (const k of L.ids) {      // the reach of a lighthouse you hold: a dashed ring
+    const n = nodes[k]; if (n.owner !== PLAYER) continue;
+    ctx.setLineDash([Math.max(12, 9 * k1), Math.max(10, 7 * k1)]); ctx.lineDashOffset = reduceMotion ? 0 : -now * 6;
+    ctx.strokeStyle = light ? 'rgba(120,80,10,0.55)' : HC ? 'rgba(255,240,170,0.85)' : 'rgba(255,226,140,0.42)'; ctx.lineWidth = Math.max(2, 1.6 * k1) * (HC ? 1.5 : 1);
+    ctx.beginPath(); ctx.arc(n.x, n.y, L.r[k], 0, 6.2832); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  for (const n of nodes) {      // out of your sight: dimmed, with its tag
+    if (s[n.id]) continue;
+    const r = Math.max(30, 20 * k1);
+    ctx.fillStyle = light ? 'rgba(40,30,20,0.16)' : 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.2832); ctx.fill();
+    const p = lightTag(n), c = L.seenN[n.id], old = c >= 0 && lightAge(n.id) > 20, fs = Math.round(15 * (HC ? 1.15 : 1));
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k1, k1); if (V.rot) ctx.rotate(-Math.PI / 2);
+    ctx.font = `700 ${fs}px 'Chakra Petch', system-ui, sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const txt = c >= 0 ? String(c) : '', w = 12 + (txt ? ctx.measureText(txt).width + 5 : 0);
+    ctx.fillStyle = light ? 'rgba(250,246,236,0.9)' : 'rgba(6,10,18,0.82)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-8, -11, w + 6, 22, 7) : ctx.rect(-8, -11, w + 6, 22); ctx.fill();
+    ctx.lineWidth = HC ? 1.6 : 1; ctx.strokeStyle = light ? 'rgba(60,40,20,0.5)' : HC ? '#ffffff' : 'rgba(255,255,255,0.28)'; ctx.stroke();
+    ctx.fillStyle = light ? '#3a2a14' : HC ? '#ffffff' : '#e8e2d0'; ctx.fillText('?', -3, 0);
+    if (txt) { ctx.globalAlpha = old ? 0.45 : 0.75; ctx.font = `600 ${Math.round(fs * 0.86)}px 'Chakra Petch', system-ui, sans-serif`; ctx.fillText(txt, 10, 0.5); ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+  for (const k of L.ids) {      // each lighthouse: a lamp mark above it (a tower, its cap in its holder's colour)
+    const n = nodes[k], u = Math.max(1, 0.75 * k1), bx = n.x, by = n.y - Math.max(30, 19 * k1), col = n.owner >= 0 ? (isInk() ? ikHex(TEAM_COLORS[n.owner]) : TEAM_COLORS[n.owner]) : '#b8b4a8';
+    ctx.save(); ctx.translate(bx, by); ctx.scale(u, u); if (V.rot) ctx.rotate(-Math.PI / 2);
+    ctx.beginPath(); ctx.moveTo(-5, 9); ctx.lineTo(5, 9); ctx.lineTo(3, -3); ctx.lineTo(-3, -3); ctx.closePath();
+    ctx.fillStyle = light ? '#f6f0e2' : '#1a1c22'; ctx.fill(); ctx.lineWidth = HC ? 2 : 1.4; ctx.strokeStyle = light ? '#3a2a14' : HC ? '#ffffff' : '#d8d2c0'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -6.5, 3.6, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); ctx.stroke();
+    if (n.owner === PLAYER) { ctx.lineWidth = 1.4; ctx.strokeStyle = col; ctx.beginPath(); for (const a of [-0.5, 0, 0.5]) { const dx = Math.sin(a), dy = -Math.cos(a); ctx.moveTo(dx * 6, -6.5 + dy * 6); ctx.lineTo(dx * 10, -6.5 + dy * 10); } ctx.stroke(); }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+const PXG = { '?': ['XXX', '..X', '.XX', '...', '.X.'], 0: ['XXX', 'X.X', 'X.X', 'X.X', 'XXX'], 1: ['.X.', 'XX.', '.X.', '.X.', 'XXX'], 2: ['XXX', '..X', 'XXX', 'X..', 'XXX'], 3: ['XXX', '..X', '.XX', '..X', 'XXX'],
+  4: ['X.X', 'X.X', 'XXX', '..X', '..X'], 5: ['XXX', 'X..', 'XXX', '..X', 'XXX'], 6: ['XXX', 'X..', 'XXX', 'X.X', 'XXX'], 7: ['XXX', '..X', '..X', '.X.', '.X.'], 8: ['XXX', 'X.X', 'XXX', 'X.X', 'XXX'], 9: ['XXX', 'X.X', 'XXX', '..X', 'XXX'] };      // 3x5 glyphs
+function pxText(x, txt, cx, cy) { let ox = 0; for (const ch of txt) { const g = PXG[ch]; if (g) for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (g[r][c] === 'X') x.rect(cx + ox + c, cy + r, 1, 1); ox += 4; } }
+function pxLights(tk) {      // the same on Pixel's grid: a dotted ring, a dithered dark round each hidden base, its tag in 3x5 glyphs, and stepped towers
+  const x = PX.x, L = G.lights, s = lightSight(PLAYER), nodes = G.nodes;
+  x.fillStyle = HC ? '#ffffff' : '#ffe28c'; x.globalAlpha = HC ? 1 : 0.6; x.beginPath();
+  for (const k of L.ids) { const n = nodes[k]; if (n.owner !== PLAYER) continue; const st = Math.max(24, Math.round(L.r[k] * V.s * PX.k * 6.2832 / 3 / 4) * 4), ph = reduceMotion ? 0 : (tk >> 2) % 2;
+    for (let i = 0; i < st; i += 2) { const a = (i + ph) / st * 6.2832; pxp(n.x + Math.cos(a) * L.r[k], n.y + Math.sin(a) * L.r[k]); x.rect(PXX, PXY, 1, 1); } }
+  x.fill(); x.globalAlpha = 1;
+  for (const n of nodes) {
+    if (s[n.id]) continue;
+    pxp(n.x, n.y); const cx = PXX, cy = PXY; x.fillStyle = '#000000'; x.globalAlpha = 0.55; x.beginPath();
+    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) if (dx * dx + dy * dy <= 49 && ((dx + dy) & 1) === 0) x.rect(cx + dx, cy + dy, 1, 1);
+    x.fill(); x.globalAlpha = 1;
+    const p = lightTag(n); pxp(p.x, p.y); const c = L.seenN[n.id], txt = c >= 0 ? String(c) : '', w = 4 + (txt ? txt.length * 4 + 1 : 0);
+    x.fillStyle = '#0a0c12'; x.fillRect(PXX - 2, PXY - 4, w + 3, 9);
+    x.fillStyle = HC ? '#ffffff' : '#e8e2d0'; x.beginPath(); pxText(x, '?', PXX, PXY - 2); x.fill();
+    if (txt) { x.globalAlpha = c >= 0 && lightAge(n.id) > 20 ? 0.45 : 0.75; x.beginPath(); pxText(x, txt, PXX + 5, PXY - 2); x.fill(); x.globalAlpha = 1; }
+  }
+  for (const k of L.ids) {
+    const n = nodes[k]; pxp(n.x, n.y); const cx = PXX, cy = PXY - 9, col = n.owner >= 0 ? TEAM_COLORS[n.owner] : '#b8b4a8';
+    x.fillStyle = HC ? '#ffffff' : '#d8d2c0'; x.fillRect(cx - 2, cy, 5, 1); x.fillRect(cx - 1, cy - 4, 3, 4);
+    x.fillStyle = col; x.fillRect(cx - 1, cy - 6, 3, 2);
+  }
+}
 function drawRiver(now) {      // under the bases and troops
   const k1 = 1 / V.s, ph = reduceMotion ? 0.5 : (now * 0.9) % 1, GAP = 34;
   ctx.save(); ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -6177,6 +6310,7 @@ function draw(now) {
   if (G.wander) drawWander(now);      // 50.8.1: a crown jump's pulse (general slot G2)
   if (G.river) drawRiver(now);      // 50.8.3: the currents (general slot G4)
   if (G.tunnels) drawTunnels(now);      // 50.8.4: the arches and found tunnels (general slot G5)
+  if (G.lights) drawLights(now);      // 50.8.6: Lighthouses (general slot G6)
   if (G.ice) drawIce(now);      // 50.7.15: Thin Ice's floes (a general slot)
 
   if (selCheck() && selValid()) {
@@ -6288,6 +6422,7 @@ function draw(now) {
     if (!inV(t.x, t.y)) continue;                    // off screen: skip it entirely
     if (fogD && t.team !== PLAYER && !seenXY(t.x, t.y)) continue;   // out of sight
     if (t.ug && !G.tunnels.found[t.tun]) continue;      // 50.8.4: underground in an unfound tunnel
+    if (G.lights && t.team !== PLAYER && (t.path.length ? !lightXY(PLAYER, t.x, t.y) : !lightSight(PLAYER)[t.home])) continue;      // 50.8.6: a base's standing troops out of your sight; walkers out of your sight (AC, Dec 31)
     const l = Math.hypot(t.hx, t.hy) || 1; t.nx = t.hx / l; t.ny = t.hy / l;
     buckets[t.team + 1].push(t);
   }
@@ -10016,7 +10151,7 @@ function pxTroops(fogD) {
   const x = PX.x, buckets = BUCKETS, af = Math.min(1, Math.max(0, (cam.z - 1.15) / 0.85));
   for (const bk of buckets) bk.length = 0;
   for (const t of G.troops) {
-    if (!inV(t.x, t.y) || (fogD && t.team !== PLAYER && !seenXY(t.x, t.y)) || (t.ug && !G.tunnels.found[t.tun])) continue;      // 50.8.4: not underground in an unfound tunnel
+    if (!inV(t.x, t.y) || (fogD && t.team !== PLAYER && !seenXY(t.x, t.y)) || (t.ug && !G.tunnels.found[t.tun]) || (G.lights && t.team !== PLAYER && (t.path.length ? !lightXY(PLAYER, t.x, t.y) : !lightSight(PLAYER)[t.home]))) continue;      // 50.8.4: not underground in an unfound tunnel; 50.8.6: nor out of your sight, standing or walking
     const l = Math.hypot(t.hx, t.hy) || 1; t.nx = t.hx / l; t.ny = t.hy / l;
     buckets[t.team + 1].push(t);
   }
@@ -10113,7 +10248,7 @@ function drawPixel(now) {
   x.fillStyle = '#000'; x.fillRect(0, 0, bw, bh);
   vfxFx(); stepParts();                               // keeps the other styles' effect state in step, should you switch mid-match
   updateVis();
-  pxGround(tk); pxEdges(tk); if (G.river) pxRiver(tk); if (G.tunnels) pxTunnels(tk); if (G.gates) pxGates(false); pxMarkers(now, tk); pxBases(now, tk); pxTroops(fogD); pxFx(now, fogD); if (G.gates) pxGates(true);      // 50.7.10: the gates
+  pxGround(tk); pxEdges(tk); if (G.river) pxRiver(tk); if (G.tunnels) pxTunnels(tk); if (G.gates) pxGates(false); pxMarkers(now, tk); pxBases(now, tk); pxTroops(fogD); if (G.lights) pxLights(tk); pxFx(now, fogD); if (G.gates) pxGates(true);      // 50.7.10: the gates
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.beginPath(); ctx.rect(F.x * dpr, F.y * dpr, F.w * dpr, F.h * dpr); ctx.clip();
   ctx.imageSmoothingEnabled = false; ctx.drawImage(PX.cv, 0, 0, bw * P, bh * P); ctx.imageSmoothingEnabled = true;
@@ -10460,6 +10595,7 @@ function hud() {
   if (G.tunnels && !watching) {      // 50.8.4: Secret Tunnels: a tunnel found (WC's first-contact draft)
     for (const f of G.fx) { if (f.k !== 'tunnel' || f.tSeen) continue; f.tSeen = 1; if (G.t - f.b > 3) continue; toast(f.c === PLAYER ? 'You found a tunnel, and both ends show on the map now.' : `${nameText('{R}')} came up through a tunnel, so now you know where it goes.`, f.c === PLAYER ? TEAM_COLORS[PLAYER] : colorOf(f.c), f.c === PLAYER ? PLAYER : undefined); }
   }
+  if (G.lights && !watching && !G.lights.told && G.lights.ids.some(k => G.nodes[k].owner === PLAYER)) { G.lights.told = true; toast('Your lighthouse shows the troops at every base in its light.', '#ffe28c'); }      // 50.8.6 (WC's draft)
   if (G.river && !watching) {      // 50.8.3: Undertow: the first send against a current (WC's draft words)
     for (const f of G.fx) { if (f.k !== 'upstream' || f.rSeen) continue; f.rSeen = 1; if (G.t - f.b > 3) continue; toast('Against the current, the undertow takes 1 in 3.', '#5fb4ff'); }
   }
@@ -14065,7 +14201,7 @@ function bestText(c) {
 }
 // 50.6.4: the tier list (Henry picked option A, Nov 5): each tier the ladder shows and its level slots. A slot with no level yet shows a TBD chip, never a dummy
 // level (that would add stars nobody can earn, move the tiers' needs and give Manhunt a Next). A new tier is one entry here; its levels come from SCENARIOS.
-const TIER_LIST = [{ t: 1, slots: 3 }, { t: 2, slots: 3 }, { t: 3, slots: 3 }, { t: 4, slots: 3 }, { t: 5, slots: 2, temp: true, name: 'Tier 4 extras (temporary)' }];      // 50.8.1: Tier 4; 50.8.4: the temporary Tier 5 (overflow); 50.8.5: Clockwork joins it
+const TIER_LIST = [{ t: 1, slots: 3 }, { t: 2, slots: 3 }, { t: 3, slots: 3 }, { t: 4, slots: 3 }, { t: 5, slots: 3, temp: true, name: 'Tier 4 extras (temporary)' }];      // 50.8.1: Tier 4; 50.8.4: the temporary Tier 5 (overflow); 50.8.5: Clockwork joins it; 50.8.6: Lighthouses
 const ladTiers = () => Array.from({ length: Math.max(TIER_LIST.length, TIERS.length) }, (_, i) => ({ t: i + 1, slots: (TIER_LIST[i] || { slots: 3 }).slots, temp: !!(TIER_LIST[i] || {}).temp, name: (TIER_LIST[i] || {}).name }));
 const LOCK2 = '<svg class="lk2" viewBox="0 0 8 10" aria-hidden="true"><path d="M2 4V3a2 2 0 014 0v1" fill="none" stroke="currentColor"/><rect x=".5" y="4" width="7" height="5.5" rx="1" fill="currentColor"/></svg>';
 let ladIdx = null, ladSwipe = null, ladSwiped = 0;      // the card in front (null: the tier of the last level played, worked out on the next render)
@@ -14135,6 +14271,8 @@ function goalState(g, P) {
     case 'kos': { const k = G.ice ? G.ice.kos.filter(e => e[2] === PLAYER).length : kosBy(PLAYER); if (k >= g.v) return { s: 'ok', n: '' };      // 50.7.15; 50.8.5: every level
       if (!G.ice) { let left = 0; for (const T of G.teams) if (T.i !== PLAYER && G.homes[T.i] >= 0 && !(T.bases === 0 && G.lastTaker[T.i] !== PLAYER)) left++; if (left < g.v) return { s: 'fail', n: 'missed' }; }      // a rival another rival finished
       return { s: 'pending', n: `${k} of ${g.v}` }; }
+    case 'holdall': { if (starMet(g)) return { s: 'ok', n: '' }; if (g.alive && G.teams.some(T => T.i !== PLAYER && T.active && !T.alive)) return { s: 'fail', n: 'missed' }; const k = (g.bases || []).filter(b => G.nodes[b] && G.nodes[b].owner === PLAYER).length; return { s: 'pending', n: `${k} of ${(g.bases || []).length}` }; }      // 50.8.6
+    case 'darkwins': { const k = G.lights ? G.lights.darkWins.length : 0; return k >= g.v ? { s: 'ok', n: '' } : { s: 'pending', n: `${k} of ${g.v}` }; }      // 50.8.6
     case 'orders': { const k = G.charges ? G.charges.orders[PLAYER] : 0; return k > g.v ? { s: 'fail', n: 'missed' } : { s: 'pending', n: `${k} of ${g.v}` }; }      // 50.8.5: Clockwork
     case 'rivalko': { const k = rivalKos(); if (k >= g.v) return { s: 'ok', n: '' }; let up = 0; for (const T of G.teams) if (T.i !== PLAYER && G.homes[T.i] >= 0 && T.bases > 0) up++; return up < 2 ? { s: 'fail', n: 'missed' } : { s: 'pending', n: '' }; }      // 50.8.5: two rivals must still stand for one to finish the other
     case 'allalive': return starMet(g) ? { s: 'pending', n: '' } : { s: 'fail', n: 'missed' };      // 50.8.1
@@ -14410,6 +14548,7 @@ function startGame(watch, scen, modeKey, prac, resume) {
   G.autoplay = watching;
   hudEl.classList.toggle('noup', !!G.mods.noup); hudEl.classList.toggle('fog', !!G.mods.fog);
   $('chg').hidden = !G.charges;      // 50.8.5: Clockwork's pips
+  hudEl.classList.toggle('dark', !!G.lights);      // 50.8.6: Lighthouses: the rivals' army counts hidden
   hudEl.classList.toggle('onearmy', !!G.oneArmy); document.querySelectorAll('#sendTri button').forEach(b => { if (G.oneArmy && b.dataset.send !== '1') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); });      // 50.5.0: One Army greys 25% and 50%
   $('kothRow').hidden = !G.mods.koth; $('objRow').hidden = !G.scenarioId; initFog();
   { const strength = !curPrac && !curScen && G.diffName ? (DIFF_LABEL[G.diffName] || '') : ''; $('diffTag').textContent = strength; }      // how strong the rivals are, in one word
@@ -14778,15 +14917,18 @@ function renderInfo() {
   const n = infoNode, sp = n.kind ? SPECIALS[n.kind] : null, el = $('info');
   const S = infoPv && !brOn() && PVS ? PVS[n.id] : null;      // 50.7.2: a setup map's card reads its starting layout, which is what it draws
   const blind = fogOn() && !n.vis, ow = blind ? n.sOwner : S ? S.o : n.owner;       // out of sight: only what you last saw
+  const dark = !!G.lights && !S && !lightSight(PLAYER)[n.id], dk = dark ? G.lights.seenN[n.id] : -1;      // 50.8.6: Lighthouses: out of your sight
   const owner = ow >= 0 ? (ow === PLAYER && !watching && !(S && previewMode === 'spec') ? 'You' : TEAM_NAMES[ow]) : 'Unclaimed', col = colorOf(ow);
   const def = S ? S.d : ow >= 0 ? n.pres[ow + 1] : n.nCount, hp = S ? S.hp : n.hp, maxHp = S ? S.max : n.maxHp;
   el.innerHTML = `<div class="ih"><i class="sw" data-s="${slotOf(ow)}" style="background:${col}"></i><b>${sp ? sp.name : n.crown ? 'The crown' : 'Base'}</b><span>${owner}</span></div>` +
-    (blind ? `<div class="il">Out of sight. Showing what you last saw.</div>` :
+    (dark ? `<div class="il">In the dark. ${dk >= 0 ? `Last seen with ${dk} troop${dk === 1 ? '' : 's'}, ${fmt(lightAge(n.id))} ago.` : 'Never seen.'}</div>` :
+    blind ? `<div class="il">Out of sight. Showing what you last saw.</div>` :
       `<div class="ib"><i style="width:${Math.round(100 * hp / maxHp)}%;background:${col}"></i></div>` +
       `<div class="il">Health ${Math.round(hp)} / ${maxHp} &middot; Defenders ${def}</div>`) +
     (G.ice && !S && G.ice.of[n.id] >= 0 ? (f => `<div class="il">Ice ${f.w} of ${Math.max(0, Math.floor(f.lim))}${f.crackT != null ? ' &middot; cracking' : f.cracks ? ' &middot; cracked' : ''}</div>`)(G.ice.floes[G.ice.of[n.id]]) : G.ice && !S ? `<div class="il">Solid ground</div>` : '') +      // 50.7.15: Thin Ice: the floe's weight and limit (DC's words)
     (sp ? `<div>${sp.text}</div>` : '') + (n.crown ? `<div>${G.crown2 >= 0 ? 'Hold both crowns' : 'Hold the crown'} for ${kothGoal(PLAYER)} seconds in total to win.${G.kothRival ? ` Rivals need ${G.kothRival}.` : ''}${G.wander ? ` It moves once someone banks ${G.wander.stint} seconds here.` : ''}</div>` : '') +
     (G.wander && n.id === G.wander.next && !n.crown ? `<div>The crown moves here next.</div>` : '') +
+    (G.lights && G.lights.r[n.id] ? `<div>A lighthouse. Whoever holds it sees every base in its light.</div>` : '') +      // 50.8.6 (WC's draft)
     (G.tunnels && G.tunnels.mate[n.id] ? `<div>${G.tunnels.found[G.tunnels.mate[n.id][1]] ? 'A tunnel mouth, and its other end is on the map.' : 'A tunnel mouth, and where it comes out is still hidden.'}</div>` : '') +      // 50.8.4 (WC's first-contact draft)
     (G.river && G.river.cur.some(c => c[0] === n.id) ? `<div>Troops ride the river down from here, fast and whole.</div>` : '') + (G.river && G.river.cur.some(c => c[1] === n.id) ? `<div>Troops climbing the river from here lose 1 in 3.</div>` : '') +      // 50.8.3 (WC's draft words)
     (G.supply && n.owner >= 0 && !n.sup ? `<div>${n.owner === PLAYER ? 'Cut off from home, so it doesn\'t grow or count toward your army limit.' : 'Cut off from ' + TEAM_NAMES[n.owner] + '\'s home, so it doesn\'t grow or count toward its army limit.'}</div>` : '');      // 50.8.2 (WC's words)      // 50.8.1: Wandering Crown (DC's words)
@@ -14882,7 +15024,7 @@ function xlOwners() { return G.nodes.map(n => n.owner === NEUTRAL ? '-' : n.owne
 function xlNew() {
   XL.g = G; XL.lastSnap = -999; XL.saved = performance.now();
   XL.log = {
-    build: 'Build 50.8.5 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
+    build: 'Build 50.8.6 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
     view: [innerWidth, innerHeight, devicePixelRatio], quality: quality, qualFix: qualFix,
     opts: window.__xlOpts || null, seed: G.seed, size: G.sizeName, diff: G.diffName, shape: G.shape, mods: G.mods,
     teams: G.teams.map(T => ({ i: T.i, active: !!T.active, style: T.style && T.style.name })),
@@ -14916,7 +15058,7 @@ function xlTick() {
 function xlSave() { XL.saved = performance.now(); try { if (XL.log) localStorage.setItem('ice-xlog-cur', JSON.stringify(XL.log)); } catch (_) {} }
 function xlFinish() {
   if (watching || !XL.log || XL.g !== G) return;
-  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, crown4: G.wander ? { stints: G.wander.stints.concat(G.wander.per.map((v, i) => v > 0 ? [+G.wander.t0.toFixed(1), G.crown, i, +v.toFixed(1), false] : null).filter(Boolean)), jumps: G.wander.jumps.slice(), picks: G.wander.picks.slice(), inherit: G.wander.inherit.slice(), totals: G.wander.totals.slice(), next: G.wander.next, kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]), lostAt: G.wander.lost.slice(), crownTakes: G.log.filter(e => e.k === 'crown').map(e => [+e.t.toFixed(1), e.a, e.b]) } : null, charges: G.charges ? { log: G.charges.log.slice(), refused: G.charges.refused.slice(), refusedN: G.charges.refusedN.slice(), orders: G.charges.orders.slice(), fullTime: G.charges.fullTime.map(v => +v.toFixed(1)), bursts: G.charges.bursts.slice(), lostAt: G.charges.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, tunnels: G.tunnels ? { pairing: G.tunnels.pairing, pairs: G.tunnels.pairs, found: G.tunnels.found.slice(), first: G.tunnels.first.slice(), uses: G.tunnels.uses.slice(), sends: G.tunnels.n.slice(), losses: G.tunnels.losses.slice(), lostAt: G.tunnels.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, river: G.river ? { legs: G.river.legs.slice(), toll: G.river.toll.slice(), rockTime: G.river.rockTime.map(v => +v.toFixed(1)), floods: G.river.floods.slice(), lostAt: G.river.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, supply4: G.supply ? { cuts: G.supply.cuts.slice(), rejoins: G.supply.rejoins.slice(), drained: G.supply.drained.slice(), peak: G.supply.peak.slice(), waves: G.supply.waves.slice(), lostAt: G.supply.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
+  xlSnap(); XL.log.result = { result: G.result, t: +G.t.toFixed(2), step: G.step, bases: G.teams.map(T => T.bases), kills: G.teams.map(T => T.kills), peak: G.peak, orders: G._orders | 0, reason: G.endReason, losses: G.playerLosses, hill: G.teams.map(T => +T.hill.toFixed(1)), truceEnd: G.truce && G.truce.end != null ? +G.truce.end.toFixed(1) : null, wakeAt: G.hunt && G.hunt.wakeAt != null ? +G.hunt.wakeAt.toFixed(1) : null, wakeBy: G.hunt ? G.hunt.wakeBy : null, homeLost: G.homeLost != null ? +G.homeLost.toFixed(1) : null, outs: G.log.filter(e => e.k === 'out').map(e => [e.b, e.a, +e.t.toFixed(1)]), helpCalls: G.nest ? G.nest.helpCalls.slice() : null, helpSent: G.nest ? G.nest.sent : null, netLost: G.nest ? G.nest.netLost : null, netLostAll: G.nest ? G.nest.netLostAll : null, netTook: G.nest ? G.nest.netTook.slice() : null, xpNet: +(G.teams[PLAYER].xpNet || 0).toFixed(1), xpAll: +(G.teams[PLAYER].xpAll || 0).toFixed(1), struck: G.nest ? (G.nest.struck || 0) : null, heartAt: G.nest && G.nest.heartAt != null ? +G.nest.heartAt.toFixed(1) : null, heartBy: G.nest ? G.nest.heartBy : null, youHeartAt: G.nest && G.ownAt && G.ownAt[G.nest.heart] != null ? +G.ownAt[G.nest.heart].toFixed(1) : null, echo: G.echo ? { orders: G.echo.orders, echoes: Object.assign({}, G.echo.echoes), fail: Object.assign({}, G.echo.fail), failLog: G.echo.failLog.slice(), toward: G.echo.toward, idleTurns: G.echo.idleTurns.slice(), lostAt: G.echo.lostAt.slice(), redHomeAt: G.echo.redHomeAt, youRedHomeAt: G.ownAt && G.ownAt[G.homes[ECHO_RIVAL]] != null ? +G.ownAt[G.homes[ECHO_RIVAL]].toFixed(1) : null, spineAt: Object.assign({}, G.echo.spineAt), redLost: G.echo.redLost, spared: G.echo.spared, capped: G.echo.capped.slice() } : null, openHome: G.openHome ? Object.assign({}, G.openHome, { keys: G.openHome.keys.slice() }) : null, crown4: G.wander ? { stints: G.wander.stints.concat(G.wander.per.map((v, i) => v > 0 ? [+G.wander.t0.toFixed(1), G.crown, i, +v.toFixed(1), false] : null).filter(Boolean)), jumps: G.wander.jumps.slice(), picks: G.wander.picks.slice(), inherit: G.wander.inherit.slice(), totals: G.wander.totals.slice(), next: G.wander.next, kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]), lostAt: G.wander.lost.slice(), crownTakes: G.log.filter(e => e.k === 'crown').map(e => [+e.t.toFixed(1), e.a, e.b]) } : null, sight: G.lights ? { sends: G.lights.sends.slice(), darkWins: G.lights.darkWins.slice(), lights: G.lights.owners.slice(), holdAllAt: G.lights.allAt, holdAllAliveAt: G.lights.allAliveAt, lostAt: G.lights.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, charges: G.charges ? { log: G.charges.log.slice(), refused: G.charges.refused.slice(), refusedN: G.charges.refusedN.slice(), orders: G.charges.orders.slice(), fullTime: G.charges.fullTime.map(v => +v.toFixed(1)), bursts: G.charges.bursts.slice(), lostAt: G.charges.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, tunnels: G.tunnels ? { pairing: G.tunnels.pairing, pairs: G.tunnels.pairs, found: G.tunnels.found.slice(), first: G.tunnels.first.slice(), uses: G.tunnels.uses.slice(), sends: G.tunnels.n.slice(), losses: G.tunnels.losses.slice(), lostAt: G.tunnels.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, river: G.river ? { legs: G.river.legs.slice(), toll: G.river.toll.slice(), rockTime: G.river.rockTime.map(v => +v.toFixed(1)), floods: G.river.floods.slice(), lostAt: G.river.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, supply4: G.supply ? { cuts: G.supply.cuts.slice(), rejoins: G.supply.rejoins.slice(), drained: G.supply.drained.slice(), peak: G.supply.peak.slice(), waves: G.supply.waves.slice(), lostAt: G.supply.lost.slice(), kos: G.log.filter(e => e.k === 'out').map(e => [+e.t.toFixed(1), e.b, e.a]) } : null, ice: G.ice ? { cracks: G.ice.cracks, sinks: G.ice.sinks, lost: G.ice.lost.slice(), myIceLost: G.ice.lost[0], homeSunk: G.ice.homeSunk, kos: G.ice.kos, weightPeak: G.ice.peak, thawN: G.ice.thawN, floes: G.ice.floes.map(f => [f.id, +f.lim.toFixed(1), f.cracks, f.sunk ? +f.sunkAt.toFixed(1) : null]) } : null, gates: G.gates ? { ev: G.gates.ev.slice(), cross: G.gates.cross.slice(), stops: G.gates.stops.slice(), held: JSON.parse(JSON.stringify(G.gates.held)), leverAt: Object.assign({}, G.gates.leverAt), forgeAt: G.gates.forgeAt.slice(), lostAt: G.gates.lostAt.slice() } : null };
   xlSave();
 }
 function xlPre(n, from) {
@@ -16094,4 +16236,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.8.5, from source sha256 c5fcda19545e4361 -->
+<!-- Aiced build 50.8.6, from source sha256 574c4a092429b803 -->

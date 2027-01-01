@@ -823,7 +823,7 @@ body:has(#menu.shopOn:not([hidden])) #hud { visibility: hidden; }     /* Styles 
       <p class="newhere" id="newHere" hidden>New here? Check <b>How to Play</b>.</p>
       <p class="qualnote" id="qualNote" hidden></p>
     </div>
-    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.8.6 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
+    <div class="ver"><span class="bw"><span class="build" id="buildNo">Build 50.8.7 LOGGER</span><button class="newsBtn" id="newsBtn" data-go="scrNews" aria-label="What's new in this build"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h6"/></svg><i id="newsDot" hidden></i></button></span></div>
     <div class="homeR">
       <button id="bPlay" class="primary big" data-go="scrPlay">Play</button>
       <button class="ghost big2 shopbtn" id="bShop" data-go="scrShop">Shop<i id="shopDot"></i></button>
@@ -1253,7 +1253,7 @@ const SCENARIOS = [
     nest: { share: 0.5, cool: 15, lvl: 10, aware: true, awareK: 0.6, noRegrow: true, heart: 14, bonus: 1.5, grow: { rate: 0.6, max: 2, every: 4, from: 90, idle: 15 }, strike: 1, netXp: 0.5 },      // 50.7.3: no level cap (lvl 10 is the game's top), bases left alone grow (grow), the land strikes back (strike), half XP for neutral kills (netXp)
     rule: "Attack a neutral base and its neighbors send help. Take it, and they throw everything left to win it back. Neutral bases left alone slowly grow.",      // 50.7.4: final (WC, Nov 5 22:56: the 50.7.3 line word for word)
     objective: { type: 'conquest', text: 'Take every base' },
-    stars: [{ k: "time", v: 300, t: "Take every base in under 5:00" }, { k: "takeby", base: 14, v: 170, t: "Take the Forge before 2:50" }, { k: "netlost", v: 40, t: "Lose fewer than 40 troops to neutral help" }] },      // 50.7.3: A and C reset from the refit sims (B stays)
+    stars: [{ k: "time", v: 300, t: "Take every base in under 5:00" }, { k: "takeby", base: 14, v: 120, t: "Take the Forge before 2:00" }, { k: "netlost", v: 40, t: "Lose fewer than 40 troops to neutral help" }] },      // 50.7.3: A and C reset from the refit sims (B stays)
   // 50.7.10: Follow the Leader (50.7.4 to 50.7.9) retired (Henry, Nov 7: 'Replace it'): written into the challenge toolbox's section 9; the copy rule's engine parts stay.
   // 50.7.13: Crossed Keys' first map (`keys`, 50.7.10 to 50.7.12; five islands in an S, two gates) retired (Henry, Dec 24: keep the keys, throw out the layout); its data: tools t3m2b.
   { id: 'keys2', tier: 3, name: "Crossed Keys", desc: "Every bridge has a key, and {R} starts with two.",      // 50.7.13: Tier 3's second level, rebuilt round its bridges (WC's words)
@@ -15024,7 +15024,7 @@ function xlOwners() { return G.nodes.map(n => n.owner === NEUTRAL ? '-' : n.owne
 function xlNew() {
   XL.g = G; XL.lastSnap = -999; XL.saved = performance.now();
   XL.log = {
-    build: 'Build 50.8.6 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
+    build: 'Build 50.8.7 LOGGER', landLen: G.land ? +landLen(G.land.outline).toFixed(2) : null, crown: G.crown, kothTarget: G.kothTarget, kothRival: G.kothRival, resumedAt: G.t > 1 ? +G.t.toFixed(1) : 0, started: new Date().toISOString(), ua: navigator.userAgent,
     view: [innerWidth, innerHeight, devicePixelRatio], quality: quality, qualFix: qualFix,
     opts: window.__xlOpts || null, seed: G.seed, size: G.sizeName, diff: G.diffName, shape: G.shape, mods: G.mods,
     teams: G.teams.map(T => ({ i: T.i, active: !!T.active, style: T.style && T.style.name })),
@@ -16236,4 +16236,4 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
 </script>
 </body>
 </html>
-<!-- Aiced build 50.8.6, from source sha256 574c4a092429b803 -->
+<!-- Aiced build 50.8.7, from source sha256 606d7ab2b1923863 -->
